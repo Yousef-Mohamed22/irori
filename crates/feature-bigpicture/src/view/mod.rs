@@ -20,6 +20,8 @@ pub(crate) mod chrome;
 mod cinema;
 mod commands;
 mod compact;
+mod crossbar;
+mod dock;
 mod editor;
 pub(crate) mod file_picker;
 pub(crate) mod glyphs;
@@ -45,12 +47,14 @@ pub(crate) mod picker;
 mod power_menu;
 mod recent_search;
 pub(crate) mod row_helpers;
+mod showcase;
 mod sound;
 mod spotlight;
 mod system;
 pub(crate) mod system_hub;
 pub(crate) mod tab_rail;
 mod tile;
+mod tiles;
 mod transfer_sheet;
 mod uninstall_sheet;
 mod wall;
@@ -497,14 +501,15 @@ pub(crate) enum Overlay {
     },
 }
 
-/// Where Home's focus is for single-strip layouts (`Cinema`, `Spotlight`,
-/// `Carousel`): on the games strip, or on the horizontal shelf/collection bar
-/// above it.
+/// Where Home's focus is for single-strip and tabbed-grid layouts: on the
+/// games, on the horizontal shelf/collection bar, or on Dock's bottom circular
+/// action bar.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub(crate) enum HomeFocus {
     #[default]
     Games,
     ShelfBar,
+    DockBar(usize),
 }
 
 /// Whether `layout` uses the horizontal shelf/collection rail navigated by
@@ -512,7 +517,12 @@ pub(crate) enum HomeFocus {
 pub(super) fn uses_shelf_rail(layout: HomeLayout) -> bool {
     matches!(
         layout,
-        HomeLayout::Cinema | HomeLayout::Spotlight | HomeLayout::Carousel
+        HomeLayout::Cinema
+            | HomeLayout::Spotlight
+            | HomeLayout::Carousel
+            | HomeLayout::Showcase
+            | HomeLayout::Dock
+            | HomeLayout::Tiles
     )
 }
 
@@ -1471,6 +1481,10 @@ impl Render for BigPictureView {
                     HomeLayout::Wall => self.render_wall(c, metrics, window, cx),
                     HomeLayout::Carousel => self.render_carousel(c, metrics, window, cx),
                     HomeLayout::Compact => self.render_compact(c, metrics, window, cx),
+                    HomeLayout::Showcase => self.render_showcase(c, metrics, window, cx),
+                    HomeLayout::Dock => self.render_dock(c, metrics, window, cx),
+                    HomeLayout::Crossbar => self.render_crossbar(c, metrics, window, cx),
+                    HomeLayout::Tiles => self.render_tiles(c, metrics, window, cx),
                 },
                 Tab::Library => self.render_library(c, metrics, window, cx),
             };

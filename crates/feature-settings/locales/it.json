@@ -3527,5 +3527,17 @@
   "settings.bp.look.retro": "Custodie Retrò",
   "settings.bp.look.retro_desc": "Custodie originali, tavolozza Hearth, toni classici",
   "settings.bp.look.handheld": "Lista Compatta",
-  "settings.bp.look.handheld_desc": "Elenco rapido dei titoli con copertina laterale"
+  "settings.bp.look.handheld_desc": "Elenco rapido dei titoli con copertina laterale",
+  "settings.bp.layout.showcase": "Showcase",
+  "settings.bp.layout.dock": "Dock",
+  "settings.bp.layout.crossbar": "Crossbar",
+  "settings.bp.layout.tiles": "Tiles",
+  "settings.bp.look.showcase": "Showcase",
+  "settings.bp.look.showcase_desc": "Top icon strip, auto accent, full-bleed hero",
+  "settings.bp.look.dock": "Dock",
+  "settings.bp.look.dock_desc": "Centered square tiles and quick action dock",
+  "settings.bp.look.crossbar": "Crossbar",
+  "settings.bp.look.crossbar_desc": "Classic shelf crossbar and vertical game list",
+  "settings.bp.look.tiles": "Tiles",
+  "settings.bp.look.tiles_desc": "Bold multi-column grid with top shelf tabs"
 }

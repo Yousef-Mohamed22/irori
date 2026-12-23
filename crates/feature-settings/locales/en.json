@@ -3527,5 +3527,17 @@
   "settings.bp.look.retro": "Retro Boxes",
   "settings.bp.look.retro_desc": "Original console box shapes, Hearth palette, Classic tones",
   "settings.bp.look.handheld": "Compact List",
-  "settings.bp.look.handheld_desc": "Fast title list with side cover preview"
+  "settings.bp.look.handheld_desc": "Fast title list with side cover preview",
+  "settings.bp.layout.showcase": "Showcase",
+  "settings.bp.layout.dock": "Dock",
+  "settings.bp.layout.crossbar": "Crossbar",
+  "settings.bp.layout.tiles": "Tiles",
+  "settings.bp.look.showcase": "Showcase",
+  "settings.bp.look.showcase_desc": "Top icon strip, auto accent, full-bleed hero",
+  "settings.bp.look.dock": "Dock",
+  "settings.bp.look.dock_desc": "Centered carousel strip and quick action dock",
+  "settings.bp.look.crossbar": "Crossbar",
+  "settings.bp.look.crossbar_desc": "Classic shelf crossbar and vertical game list",
+  "settings.bp.look.tiles": "Tiles",
+  "settings.bp.look.tiles_desc": "Bold multi-column grid with top shelf tabs"
 }

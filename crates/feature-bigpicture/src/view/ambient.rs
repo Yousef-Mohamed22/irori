@@ -53,7 +53,14 @@ pub(super) fn should_theater_dim(
         && !has_blocking_ui
         && tab == Tab::Home
         && home_focus == HomeFocus::Games
-        && matches!(layout, HomeLayout::Cinema | HomeLayout::Shelves)
+        && matches!(
+            layout,
+            HomeLayout::Cinema
+                | HomeLayout::Shelves
+                | HomeLayout::Showcase
+                | HomeLayout::Dock
+                | HomeLayout::Crossbar
+        )
 }
 
 pub(super) fn theater_fade<E: Styled + IntoElement + 'static>(
@@ -157,8 +164,12 @@ impl BigPictureView {
         match self.tab {
             Tab::Library => true,
             Tab::Home => match self.look.layout() {
-                HomeLayout::Wall | HomeLayout::Carousel => true,
-                HomeLayout::Cinema | HomeLayout::Shelves => is_widescreen_frame(frame),
+                HomeLayout::Wall | HomeLayout::Carousel | HomeLayout::Tiles => true,
+                HomeLayout::Cinema
+                | HomeLayout::Shelves
+                | HomeLayout::Showcase
+                | HomeLayout::Dock
+                | HomeLayout::Crossbar => is_widescreen_frame(frame),
                 HomeLayout::Spotlight | HomeLayout::Compact => false,
             },
         }
@@ -261,7 +272,10 @@ impl BigPictureView {
     fn always_backdrop_layout(&self) -> bool {
         match self.tab {
             Tab::Library => true,
-            Tab::Home => matches!(self.look.layout(), HomeLayout::Wall | HomeLayout::Carousel),
+            Tab::Home => matches!(
+                self.look.layout(),
+                HomeLayout::Wall | HomeLayout::Carousel | HomeLayout::Tiles
+            ),
         }
     }
 

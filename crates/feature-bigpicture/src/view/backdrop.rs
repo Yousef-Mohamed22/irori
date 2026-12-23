@@ -230,7 +230,7 @@ impl BigPictureView {
                 .child(cover_img(gpui_kit::img(frame))),
         };
         if self.tab == Tab::Home {
-            let wall = self.look.layout() == HomeLayout::Wall;
+            let wall = matches!(self.look.layout(), HomeLayout::Wall | HomeLayout::Tiles);
             return media
                 .when(wall, |d| {
                     d.child(div().absolute().inset_0().bg(c.background.opacity(VEIL)))

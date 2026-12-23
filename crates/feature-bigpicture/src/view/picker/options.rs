@@ -123,16 +123,16 @@ impl BigPictureView {
             .or(self.look.accent)
             .map(super::super::editor::hue_from_rgb)
             .unwrap_or(24);
-        let (editor_snapshot, editor_history_len) =
-            if super::visual::is_visual_editor_picker(&kind) {
-                self.look
-                    .editor
-                    .as_ref()
-                    .map(|ed| (Some(ed.snapshot()), ed.history.len()))
-                    .unwrap_or((None, 0))
-            } else {
-                (None, 0)
-            };
+        let (editor_snapshot, editor_history_len) = if super::visual::is_visual_editor_picker(&kind)
+        {
+            self.look
+                .editor
+                .as_ref()
+                .map(|ed| (Some(ed.snapshot()), ed.history.len()))
+                .unwrap_or((None, 0))
+        } else {
+            (None, 0)
+        };
         self.set_picker_overlay(
             PickerState {
                 kind,

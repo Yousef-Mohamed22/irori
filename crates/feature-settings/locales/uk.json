@@ -3527,5 +3527,17 @@
   "settings.bp.look.retro": "Ретро-коробки",
   "settings.bp.look.retro_desc": "Рідні коробки консолей, палітра Hearth, класичні звуки",
   "settings.bp.look.handheld": "Компактний список",
-  "settings.bp.look.handheld_desc": "Швидкий список ігор з обкладинкою збоку"
+  "settings.bp.look.handheld_desc": "Швидкий список ігор з обкладинкою збоку",
+  "settings.bp.layout.showcase": "Вітрина",
+  "settings.bp.layout.dock": "Док",
+  "settings.bp.layout.crossbar": "Хрестовина",
+  "settings.bp.layout.tiles": "Плитки",
+  "settings.bp.look.showcase": "Вітрина",
+  "settings.bp.look.showcase_desc": "Верхня смуга значків, автоакцент і широкий фон",
+  "settings.bp.look.dock": "Док",
+  "settings.bp.look.dock_desc": "Квадратні плитки та швидка панель дій",
+  "settings.bp.look.crossbar": "Хрестовина",
+  "settings.bp.look.crossbar_desc": "Класична вісь полиць і вертикальний список ігор",
+  "settings.bp.look.tiles": "Плитки",
+  "settings.bp.look.tiles_desc": "Велика сітка з верхніми вкладками полиць"
 }

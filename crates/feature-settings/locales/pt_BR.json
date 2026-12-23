@@ -3527,5 +3527,17 @@
   "settings.bp.look.retro": "Caixas Retrô",
   "settings.bp.look.retro_desc": "Caixas originais de console, paleta Hearth e tons clássicos",
   "settings.bp.look.handheld": "Lista Compacta",
-  "settings.bp.look.handheld_desc": "Lista rápida de títulos com capa lateral"
+  "settings.bp.look.handheld_desc": "Lista rápida de títulos com capa lateral",
+  "settings.bp.layout.showcase": "Vitrine",
+  "settings.bp.layout.dock": "Dock",
+  "settings.bp.layout.crossbar": "Crossbar",
+  "settings.bp.layout.tiles": "Blocos",
+  "settings.bp.look.showcase": "Vitrine",
+  "settings.bp.look.showcase_desc": "Ícones no topo, destaque automático e arte ampla",
+  "settings.bp.look.dock": "Dock",
+  "settings.bp.look.dock_desc": "Carrossel centralizado e barra circular de ações",
+  "settings.bp.look.crossbar": "Crossbar",
+  "settings.bp.look.crossbar_desc": "Eixo clássico de coleções e lista vertical",
+  "settings.bp.look.tiles": "Blocos",
+  "settings.bp.look.tiles_desc": "Grade densa com abas de coleções no topo"
 }

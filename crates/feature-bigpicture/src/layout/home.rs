@@ -27,24 +27,43 @@ pub enum HomeLayout {
     /// A list of titles beside the focused cover, for small screens such as
     /// the Steam Deck's.
     Compact,
+    /// Compact horizontal top icon row over full-bleed backdrop/video with
+    /// bottom-left logo, playtime pills, and direct Play CTA.
+    Showcase,
+    /// Centered horizontal strip of large rounded square tiles with pulsing
+    /// accent ring and a centered circular action dock below.
+    Dock,
+    /// Horizontal shelf/collection axis intersecting a vertical column of
+    /// games for the active shelf with right-side details and preview.
+    Crossbar,
+    /// Bold multi-column tile grid of the active shelf with top shelf tabs.
+    Tiles,
 }
 
 impl HomeLayout {
-    pub(crate) const ALL: [HomeLayout; 6] = [
+    pub(crate) const ALL: [HomeLayout; 10] = [
         HomeLayout::Shelves,
         HomeLayout::Spotlight,
         HomeLayout::Cinema,
         HomeLayout::Wall,
         HomeLayout::Carousel,
         HomeLayout::Compact,
+        HomeLayout::Showcase,
+        HomeLayout::Dock,
+        HomeLayout::Crossbar,
+        HomeLayout::Tiles,
     ];
 
     /// Curated Home layouts exposed in Big Picture UI selectors.
-    pub(crate) const VISIBLE: [HomeLayout; 4] = [
+    pub(crate) const VISIBLE: [HomeLayout; 8] = [
         HomeLayout::Cinema,
         HomeLayout::Shelves,
         HomeLayout::Wall,
         HomeLayout::Compact,
+        HomeLayout::Showcase,
+        HomeLayout::Dock,
+        HomeLayout::Crossbar,
+        HomeLayout::Tiles,
     ];
 
     /// The id in settings and theme files.
@@ -56,6 +75,10 @@ impl HomeLayout {
             HomeLayout::Wall => "wall",
             HomeLayout::Carousel => "carousel",
             HomeLayout::Compact => "compact",
+            HomeLayout::Showcase => "showcase",
+            HomeLayout::Dock => "dock",
+            HomeLayout::Crossbar => "crossbar",
+            HomeLayout::Tiles => "tiles",
         }
     }
 
@@ -80,6 +103,10 @@ impl HomeLayout {
             HomeLayout::Wall => "bigpicture.layout.wall",
             HomeLayout::Carousel => "bigpicture.layout.carousel",
             HomeLayout::Compact => "bigpicture.layout.compact",
+            HomeLayout::Showcase => "bigpicture.layout.showcase",
+            HomeLayout::Dock => "bigpicture.layout.dock",
+            HomeLayout::Crossbar => "bigpicture.layout.crossbar",
+            HomeLayout::Tiles => "bigpicture.layout.tiles",
         })
     }
 }
@@ -94,10 +121,11 @@ pub(crate) enum Dir {
 }
 
 /// The focus move a direction makes in `layout`, for every layout but the
-/// wall (see [`wall_step`]). The compact layout lists a shelf from top to
-/// bottom, so Up and Down run along it and Left and Right change shelves.
+/// wall (see [`wall_step`]) and tiles (see [`crate::layout::grid_step`]).
+/// Compact and Crossbar list a shelf vertically, so Up and Down run along the
+/// shelf and Left and Right switch shelves.
 pub(crate) fn grid_move(layout: HomeLayout, dir: Dir) -> GridMove {
-    let vertical = layout == HomeLayout::Compact;
+    let vertical = matches!(layout, HomeLayout::Compact | HomeLayout::Crossbar);
     match (dir, vertical) {
         (Dir::Up, false) | (Dir::Left, true) => GridMove::Up,
         (Dir::Down, false) | (Dir::Right, true) => GridMove::Down,
