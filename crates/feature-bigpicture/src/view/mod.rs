@@ -155,6 +155,7 @@ pub(crate) enum OptionsTab {
     Compatibility,
     Saves,
     Controller,
+    Cheats,
     Performance,
     DisplayScaling,
     FrameGen,
@@ -162,11 +163,12 @@ pub(crate) enum OptionsTab {
 }
 
 impl OptionsTab {
-    pub(crate) const ALL: [Self; 8] = [
+    pub(crate) const ALL: [Self; 9] = [
         Self::Manage,
         Self::Compatibility,
         Self::Saves,
         Self::Controller,
+        Self::Cheats,
         Self::Performance,
         Self::DisplayScaling,
         Self::FrameGen,
@@ -190,7 +192,9 @@ impl OptionsTab {
             Self::DisplayScaling => Some(perf_studio::PerfTab::Upscaling),
             Self::FrameGen => Some(perf_studio::PerfTab::FrameGen),
             Self::PostFx => Some(perf_studio::PerfTab::PostFx),
-            Self::Manage | Self::Compatibility | Self::Saves | Self::Controller => None,
+            Self::Manage | Self::Compatibility | Self::Saves | Self::Controller | Self::Cheats => {
+                None
+            }
         }
     }
 }
@@ -669,6 +673,8 @@ pub struct BigPictureView {
     in_gamepad_input: bool,
     /// Optional high-priority semantic cue set by a handler during `on_input`.
     explicit_cue: Option<crate::nav_sound::Cue>,
+    /// Loaded emulation cheats & patches state for `OptionsTab::Cheats`.
+    pub(crate) bp_cheats: page::cheats::BpCheatsState,
     language: irori_ui::i18n::LanguageStamp,
     _subscriptions: Vec<Subscription>,
 }
@@ -914,6 +920,7 @@ impl BigPictureView {
             was_window_active: window.is_window_active(),
             in_gamepad_input: false,
             explicit_cue: None,
+            bp_cheats: page::cheats::BpCheatsState::default(),
             language: irori_ui::i18n::LanguageStamp::new(),
             _subscriptions: subscriptions,
         };
@@ -937,28 +944,7 @@ impl BigPictureView {
             });
         })
         .detach();
-        if let Some(saved) = crate::session::load(cx) {
-            this.tab = saved.tab;
-            this.grid = saved.grid;
-            this.home_focus = saved.home_focus;
-            this.show_log = saved.show_log;
-            let saved_query = saved.library_filter.query.clone();
-            this.library.filter = saved.library_filter;
-            this.library.ix = saved.library_ix;
-            if !saved_query.is_empty() {
-                this.library
-                    .search
-                    .update(cx, |s, cx| s.set_value(saved_query, window, cx));
-            }
-            this.refresh(cx);
-            if let Some(page_id) = saved.page_id
-                && this.find_game(&page_id).is_some()
-            {
-                this.open_page(page_id, cx);
-            }
-        } else {
-            this.refresh(cx);
-        }
+        this.restore_session(window, cx);
         this.show_requested_game(cx);
         this.hero = this.focused_game().cloned();
         this.schedule_idle(cx);
@@ -966,6 +952,31 @@ impl BigPictureView {
             this.start_intro(window, cx);
         }
         this
+    }
+
+    fn restore_session(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(saved) = crate::session::load(cx) else {
+            self.refresh(cx);
+            return;
+        };
+        self.tab = saved.tab;
+        self.grid = saved.grid;
+        self.home_focus = saved.home_focus;
+        self.show_log = saved.show_log;
+        let saved_query = saved.library_filter.query.clone();
+        self.library.filter = saved.library_filter;
+        self.library.ix = saved.library_ix;
+        if !saved_query.is_empty() {
+            self.library
+                .search
+                .update(cx, |s, cx| s.set_value(saved_query, window, cx));
+        }
+        self.refresh(cx);
+        if let Some(page_id) = saved.page_id
+            && self.find_game(&page_id).is_some()
+        {
+            self.open_page(page_id, cx);
+        }
     }
 
     /// Release cover, hero backdrop, and theme picture textures from the active

@@ -328,6 +328,9 @@ impl BigPictureView {
                         controller_badge,
                         cx,
                     ))
+                    .when(irori_ui::backend(cx).supports_emu_cheats(&game.id()), |d| {
+                        d.child(render_rail_item(OptionsTab::Cheats, None, cx))
+                    })
                     .child(group_cap("bigpicture.page.performance"))
                     .child(render_rail_item(OptionsTab::Performance, perf_badge, cx))
                     .child(render_rail_item(
@@ -338,18 +341,21 @@ impl BigPictureView {
                     .child(render_rail_item(OptionsTab::FrameGen, framegen_badge, cx))
                     .child(render_rail_item(OptionsTab::PostFx, postfx_badge, cx)),
             )
+            .child(Self::render_options_rail_footer(override_summary, c))
+            .into_any_element()
+    }
+
+    fn render_options_rail_footer(override_summary: SharedString, c: Colors) -> AnyElement {
+        v_flex()
+            .pt_2p5()
+            .gap_1()
+            .border_t_1()
+            .border_color(c.foreground.opacity(0.08))
+            .items_center()
+            .child(bp_muted_xs(override_summary, c).truncate())
             .child(
-                v_flex()
-                    .pt_2p5()
-                    .gap_1()
-                    .border_t_1()
-                    .border_color(c.foreground.opacity(0.08))
-                    .items_center()
-                    .child(bp_muted_xs(override_summary, c).truncate())
-                    .child(
-                        bp_muted_xs(t("bigpicture.options.rail_legend"), c)
-                            .text_color(c.muted_foreground.opacity(0.75)),
-                    ),
+                bp_muted_xs(t("bigpicture.options.rail_legend"), c)
+                    .text_color(c.muted_foreground.opacity(0.75)),
             )
             .into_any_element()
     }

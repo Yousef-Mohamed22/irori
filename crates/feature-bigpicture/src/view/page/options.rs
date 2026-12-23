@@ -65,6 +65,10 @@ pub(crate) enum OptionItem {
     ControllerCreatePreset,
     VirtualXboxPad,
     ScControllerProfile,
+    // Cheats & Patches (emulation)
+    CheatFilter,
+    CheatUpdateOfficial,
+    CheatToggle(String),
     // Performance (reuses perf_studio rows for PerfScope::Game)
     Perf(PerfRow),
 }
@@ -95,6 +99,23 @@ pub(super) struct RowView {
     section: Option<SharedString>,
 }
 
+impl RowView {
+    pub(super) fn new(
+        icon: IconName,
+        title: SharedString,
+        subtitle: Option<SharedString>,
+        control: ControlDisplay,
+    ) -> Self {
+        Self {
+            icon,
+            title,
+            subtitle,
+            control,
+            section: None,
+        }
+    }
+}
+
 impl OptionsTab {
     pub(crate) fn label(self) -> SharedString {
         t(match self {
@@ -102,6 +123,7 @@ impl OptionsTab {
             Self::Compatibility => "bigpicture.options.tab.compatibility",
             Self::Saves => "bigpicture.options.tab.saves",
             Self::Controller => "bigpicture.options.tab.controller",
+            Self::Cheats => "bigpicture.options.tab.cheats",
             Self::Performance => "bigpicture.perf.title",
             Self::DisplayScaling => "bigpicture.options.tab.display_scaling",
             Self::FrameGen => "bigpicture.perf.tab.framegen",
@@ -115,6 +137,7 @@ impl OptionsTab {
             Self::Compatibility => "bigpicture.options.tag.compatibility",
             Self::Saves => "bigpicture.options.tag.saves",
             Self::Controller => "bigpicture.options.tag.controller",
+            Self::Cheats => "bigpicture.options.tag.cheats",
             Self::Performance => "bigpicture.options.tag.performance",
             Self::DisplayScaling => "bigpicture.options.tag.upscaling",
             Self::FrameGen => "bigpicture.options.tag.framegen",
@@ -128,6 +151,7 @@ impl OptionsTab {
             Self::Compatibility => IconName::Cpu,
             Self::Saves => IconName::Cloud,
             Self::Controller => IconName::Gamepad2,
+            Self::Cheats => IconName::Zap,
             Self::Performance => IconName::Gauge,
             Self::DisplayScaling => IconName::Maximize2,
             Self::FrameGen => IconName::Layers,
@@ -189,7 +213,8 @@ pub(super) fn options_perf_section(
         OptionsTab::Manage
         | OptionsTab::Compatibility
         | OptionsTab::Saves
-        | OptionsTab::Controller => None,
+        | OptionsTab::Controller
+        | OptionsTab::Cheats => None,
     }
 }
 
@@ -343,6 +368,11 @@ impl BigPictureView {
         } else if let Some(st) = self.perf_studio.as_mut() {
             st.status_msg = None;
         }
+        if tab == OptionsTab::Cheats
+            && let Some(game) = self.page_game(cx)
+        {
+            self.ensure_bp_cheats_loaded(game.id(), cx);
+        }
         if let Some(page) = self.page.as_mut() {
             page.opt_tab = tab;
             page.opt_ix = 0;
@@ -465,6 +495,7 @@ impl BigPictureView {
                 }
                 out
             }
+            OptionsTab::Cheats => self.bp_cheats_items(&game.id(), cx),
             OptionsTab::Performance
             | OptionsTab::DisplayScaling
             | OptionsTab::FrameGen
@@ -474,6 +505,22 @@ impl BigPictureView {
                 .map(OptionItem::Perf)
                 .collect(),
         }
+    }
+
+    pub(super) fn visible_options_tabs(&self, id: &GameId, cx: &App) -> Vec<OptionsTab> {
+        let cheats = irori_ui::backend(cx).supports_emu_cheats(id);
+        OptionsTab::ALL
+            .into_iter()
+            .filter(|tab| *tab != OptionsTab::Cheats || cheats)
+            .collect()
+    }
+
+    fn step_visible_options_tab(&self, tab: OptionsTab, delta: isize, cx: &App) -> OptionsTab {
+        let Some(id) = self.page.as_ref().map(|p| p.id.clone()) else {
+            return tab.step(delta);
+        };
+        let tabs = self.visible_options_tabs(&id, cx);
+        crate::view::row_helpers::cycle_slice(&tabs, tab, delta)
     }
 
     /// Close `PageView::Options` back to `PageView::Hero`, prompting first if
@@ -544,7 +591,7 @@ impl BigPictureView {
             } else {
                 -1
             };
-            self.set_options_tab(tab.step(delta), cx);
+            self.set_options_tab(self.step_visible_options_tab(tab, delta, cx), cx);
             return;
         }
         if input == GamepadInput::Back {
@@ -575,9 +622,14 @@ impl BigPictureView {
         match (focus, input) {
             (OptionsFocus::Rail, GamepadInput::Up | GamepadInput::Down) => {
                 let delta = if input == GamepadInput::Down { 1 } else { -1 };
-                self.set_options_tab(tab.step(delta), cx);
+                self.set_options_tab(self.step_visible_options_tab(tab, delta, cx), cx);
             }
             (OptionsFocus::Rail, GamepadInput::Right | GamepadInput::Confirm) => {
+                if tab == OptionsTab::Cheats
+                    && let Some(game) = self.page_game(cx)
+                {
+                    self.ensure_bp_cheats_loaded(game.id(), cx);
+                }
                 if let Some(page) = self.page.as_mut() {
                     page.opt_focus = OptionsFocus::Content;
                     page.opt_ix = page.opt_ix.min(last);
@@ -585,6 +637,11 @@ impl BigPictureView {
                 cx.notify();
             }
             (OptionsFocus::Content, GamepadInput::Up | GamepadInput::Down) => {
+                if tab == OptionsTab::Cheats
+                    && let Some(game) = self.page_game(cx)
+                {
+                    self.ensure_bp_cheats_loaded(game.id(), cx);
+                }
                 if let Some(page) = self.page.as_mut() {
                     page.opt_ix = if input == GamepadInput::Up {
                         page.opt_ix.saturating_sub(1)
@@ -596,6 +653,11 @@ impl BigPictureView {
                 cx.notify();
             }
             (OptionsFocus::Content, GamepadInput::Left) => {
+                if tab == OptionsTab::Cheats
+                    && let Some(game) = self.page_game(cx)
+                {
+                    self.ensure_bp_cheats_loaded(game.id(), cx);
+                }
                 if let Some(page) = self.page.as_mut() {
                     page.opt_focus = OptionsFocus::Rail;
                 }

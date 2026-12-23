@@ -36,6 +36,7 @@ mod downloads;
 pub mod drives;
 pub mod dsu;
 pub mod duplicates;
+pub mod emu_cheats;
 pub mod engine_health;
 mod engines;
 mod facts;

@@ -527,6 +527,11 @@ impl BigPictureView {
                 .unwrap_or_else(|| {
                     plain(IconName::Gamepad2, "bigpicture.options.tab.controller", ACT)
                 }),
+            OptionItem::CheatFilter
+            | OptionItem::CheatUpdateOfficial
+            | OptionItem::CheatToggle(_) => self
+                .describe_cheat_item(item)
+                .unwrap_or_else(|| plain(IconName::Zap, "bigpicture.options.tab.cheats", ACT)),
             OptionItem::Perf(perf_row) => self.describe_perf_option(perf_row, prev, tab, cx),
         }
     }

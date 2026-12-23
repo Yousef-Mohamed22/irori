@@ -32,6 +32,7 @@ use irori_ui::components::{ArtBackdrop, EmptyState};
 use irori_ui::hooks::CloseFn;
 use irori_ui::i18n::{t, t_args};
 
+use crate::cheats::EmuCheatsPanel;
 use crate::form::{FormTarget, JumpToField, SettingsForm, info_alert};
 use crate::frame_gen::{FrameGenPanel, OpenOptiscalerFgRequested};
 use crate::graphics_mods::GraphicsModsChanged;
@@ -66,6 +67,7 @@ pub struct GameSettingsView {
     pub(super) frame_gen: Option<Entity<FrameGenPanel>>,
     pub(super) vkbasalt: Option<Entity<VkBasaltPanel>>,
     pub(super) hex_patches: Entity<HexPatchesPanel>,
+    pub(super) emu_cheats: Entity<EmuCheatsPanel>,
     mods_quick: Entity<ModsQuickPanel>,
     running: HashSet<Tool>,
     image_cache: Entity<LruImageCache>,
@@ -236,6 +238,10 @@ impl GameSettingsView {
             let id = id.clone();
             cx.new(|cx| HexPatchesPanel::new(id, window, cx))
         };
+        let emu_cheats = {
+            let id = id.clone();
+            cx.new(|cx| EmuCheatsPanel::new(id, window, cx))
+        };
         let mut this = Self {
             id,
             section: GameSection::Launch,
@@ -251,6 +257,7 @@ impl GameSettingsView {
             frame_gen,
             vkbasalt,
             hex_patches,
+            emu_cheats,
             mods_quick,
             running: HashSet::new(),
             image_cache: LruImageCache::new(16, cx),
@@ -460,6 +467,9 @@ impl GameSettingsView {
             GameSection::HexPatches => {
                 self.hex_patches.update(cx, |h, cx| h.activate(window, cx));
             }
+            GameSection::Cheats => {
+                self.emu_cheats.update(cx, |c, cx| c.activate(window, cx));
+            }
             GameSection::OptiScaler => {
                 self.activate_optiscaler(window, cx);
             }
@@ -600,6 +610,8 @@ impl Render for GameSettingsView {
                 self.mods_quick.clone().into_any_element()
             } else if !searching && self.section == GameSection::HexPatches {
                 self.hex_patches.clone().into_any_element()
+            } else if !searching && self.section == GameSection::Cheats {
+                self.emu_cheats.clone().into_any_element()
             } else if !searching && self.section == GameSection::FrameGen {
                 self.frame_gen
                     .clone()

@@ -28,6 +28,7 @@ mod artwork;
 mod artwork_backlog;
 mod backup;
 mod changed_defaults;
+mod cheats;
 mod controller_map;
 mod controllers;
 mod crash_report;
