@@ -1197,5 +1197,22 @@
   "bigpicture.cheats.count_desc_one": "1 pozycja dostępna",
   "bigpicture.cheats.filtered_count_desc": "{visible} z {total} pozycji",
   "bigpicture.cheats.empty_official_hint": "Brak pozycji. Użyj Zaktualizuj oficjalne łatki poniżej.",
-  "bigpicture.cheats.empty_hint": "Nie znaleziono pozycji w folderze kodów emulatora."
+  "bigpicture.cheats.empty_hint": "Nie znaleziono pozycji w folderze kodów emulatora.",
+  "bigpicture.options.tab.textures": "Texture packs",
+  "bigpicture.options.tag.textures": "HD Textures",
+  "bigpicture.textures.cancel": "Cancel download",
+  "bigpicture.textures.loading": "Searching archive.org texture packs...",
+  "bigpicture.textures.available_count": "{count} online packs matched",
+  "bigpicture.textures.search_online": "Search archive.org",
+  "bigpicture.textures.install_local": "Install local file or folder",
+  "bigpicture.textures.install_local_desc": "Pick a .zip, .7z, or folder to install and enable automatically",
+  "bigpicture.textures.remove": "Remove installed pack",
+  "bigpicture.textures.installed_badge": "Installed",
+  "bigpicture.textures.install_action": "Install",
+  "bigpicture.textures.installed_ok": "HD texture pack installed and enabled.",
+  "bigpicture.textures.removed_ok": "HD texture pack removed.",
+  "bigpicture.textures.available_count_one": "Znaleziono 1 pakiet online",
+  "bigpicture.textures.confirm_remove": "Naciśnij ponownie, aby usunąć",
+  "bigpicture.textures.confirm_remove_desc": "Usuwa {name} ({size}) z dysku",
+  "bigpicture.textures.confirm_badge": "Potwierdź"
 }

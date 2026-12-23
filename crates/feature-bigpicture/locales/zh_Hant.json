@@ -1197,5 +1197,22 @@
   "bigpicture.cheats.count_desc_one": "1 個可用項目",
   "bigpicture.cheats.filtered_count_desc": "{visible} / {total} 個項目",
   "bigpicture.cheats.empty_official_hint": "尚無項目。請使用下方的「更新官方修補檔」。",
-  "bigpicture.cheats.empty_hint": "在模擬器金手指資料夾中找不到項目。"
+  "bigpicture.cheats.empty_hint": "在模擬器金手指資料夾中找不到項目。",
+  "bigpicture.options.tab.textures": "材質包",
+  "bigpicture.options.tag.textures": "高畫質材質",
+  "bigpicture.textures.cancel": "取消下載",
+  "bigpicture.textures.loading": "正在搜尋 archive.org 材質包...",
+  "bigpicture.textures.available_count": "找到 {count} 個符合的線上材質包",
+  "bigpicture.textures.search_online": "搜尋 archive.org",
+  "bigpicture.textures.install_local": "安裝本機檔案或資料夾",
+  "bigpicture.textures.install_local_desc": "選擇 .zip、.7z 或資料夾並自動安裝啟用",
+  "bigpicture.textures.remove": "移除已安裝的材質包",
+  "bigpicture.textures.installed_badge": "已安裝",
+  "bigpicture.textures.install_action": "安裝",
+  "bigpicture.textures.installed_ok": "高畫質材質包已安裝並啟用。",
+  "bigpicture.textures.removed_ok": "已移除高畫質材質包。",
+  "bigpicture.textures.available_count_one": "找到 1 個線上資源包",
+  "bigpicture.textures.confirm_remove": "再次按下以移除",
+  "bigpicture.textures.confirm_remove_desc": "將從磁碟刪除 {name}（{size}）",
+  "bigpicture.textures.confirm_badge": "確認"
 }

@@ -1197,5 +1197,22 @@
   "bigpicture.cheats.count_desc_one": "1개 항목 사용 가능",
   "bigpicture.cheats.filtered_count_desc": "{visible} / {total}개 항목",
   "bigpicture.cheats.empty_official_hint": "항목이 없습니다. 아래의 공식 패치 업데이트를 사용하세요.",
-  "bigpicture.cheats.empty_hint": "에뮬레이터 치트 폴더에서 항목을 찾을 수 없습니다."
+  "bigpicture.cheats.empty_hint": "에뮬레이터 치트 폴더에서 항목을 찾을 수 없습니다.",
+  "bigpicture.options.tab.textures": "텍스처 팩",
+  "bigpicture.options.tag.textures": "HD 텍스처",
+  "bigpicture.textures.cancel": "다운로드 취소",
+  "bigpicture.textures.loading": "archive.org 텍스처 팩을 검색하는 중...",
+  "bigpicture.textures.available_count": "온라인 팩 {count}개 일치",
+  "bigpicture.textures.search_online": "archive.org 검색",
+  "bigpicture.textures.install_local": "로컬 파일 또는 폴더 설치",
+  "bigpicture.textures.install_local_desc": ".zip, .7z 또는 폴더를 선택해 자동으로 설치하고 활성화합니다",
+  "bigpicture.textures.remove": "설치된 팩 제거",
+  "bigpicture.textures.installed_badge": "설치됨",
+  "bigpicture.textures.install_action": "설치",
+  "bigpicture.textures.installed_ok": "HD 텍스처 팩을 설치하고 활성화했습니다.",
+  "bigpicture.textures.removed_ok": "HD 텍스처 팩을 제거했습니다.",
+  "bigpicture.textures.available_count_one": "온라인 팩 1개 일치",
+  "bigpicture.textures.confirm_remove": "다시 눌러 제거",
+  "bigpicture.textures.confirm_remove_desc": "디스크에서 {name}({size}) 삭제",
+  "bigpicture.textures.confirm_badge": "확인"
 }

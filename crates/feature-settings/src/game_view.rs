@@ -44,6 +44,7 @@ use crate::optiscaler::{OpenFrameGenRequested, OptiLane};
 use crate::registry::FieldSection;
 use crate::renodx::{EnableReshadeRequested, RenodxPanel};
 use crate::reshade::ReshadePanel;
+use crate::textures::EmuTexturesPanel;
 use crate::vkbasalt_panel::VkBasaltPanel;
 use crate::widgets::muted;
 use crate::winetricks::WinetricksPanel;
@@ -68,6 +69,7 @@ pub struct GameSettingsView {
     pub(super) vkbasalt: Option<Entity<VkBasaltPanel>>,
     pub(super) hex_patches: Entity<HexPatchesPanel>,
     pub(super) emu_cheats: Entity<EmuCheatsPanel>,
+    pub(super) emu_textures: Entity<EmuTexturesPanel>,
     mods_quick: Entity<ModsQuickPanel>,
     running: HashSet<Tool>,
     image_cache: Entity<LruImageCache>,
@@ -230,18 +232,10 @@ impl GameSettingsView {
                 },
             ));
         }
-        let mods_quick = {
-            let id = id.clone();
-            cx.new(|_| ModsQuickPanel::new(id, false))
-        };
-        let hex_patches = {
-            let id = id.clone();
-            cx.new(|cx| HexPatchesPanel::new(id, window, cx))
-        };
-        let emu_cheats = {
-            let id = id.clone();
-            cx.new(|cx| EmuCheatsPanel::new(id, window, cx))
-        };
+        let mods_quick = cx.new(|_| ModsQuickPanel::new(id.clone(), false));
+        let hex_patches = cx.new(|cx| HexPatchesPanel::new(id.clone(), window, cx));
+        let emu_cheats = cx.new(|cx| EmuCheatsPanel::new(id.clone(), window, cx));
+        let emu_textures = cx.new(|_| EmuTexturesPanel::new(id.clone()));
         let mut this = Self {
             id,
             section: GameSection::Launch,
@@ -258,6 +252,7 @@ impl GameSettingsView {
             vkbasalt,
             hex_patches,
             emu_cheats,
+            emu_textures,
             mods_quick,
             running: HashSet::new(),
             image_cache: LruImageCache::new(16, cx),
@@ -470,6 +465,9 @@ impl GameSettingsView {
             GameSection::Cheats => {
                 self.emu_cheats.update(cx, |c, cx| c.activate(window, cx));
             }
+            GameSection::Textures => {
+                self.emu_textures.update(cx, |t, cx| t.activate(window, cx));
+            }
             GameSection::OptiScaler => {
                 self.activate_optiscaler(window, cx);
             }
@@ -612,6 +610,8 @@ impl Render for GameSettingsView {
                 self.hex_patches.clone().into_any_element()
             } else if !searching && self.section == GameSection::Cheats {
                 self.emu_cheats.clone().into_any_element()
+            } else if !searching && self.section == GameSection::Textures {
+                self.emu_textures.clone().into_any_element()
             } else if !searching && self.section == GameSection::FrameGen {
                 self.frame_gen
                     .clone()

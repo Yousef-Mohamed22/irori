@@ -73,6 +73,7 @@ mod store_sandbox;
 mod stores;
 mod sunshine;
 mod sync;
+mod textures;
 mod treemap;
 mod umu;
 mod user_actions;

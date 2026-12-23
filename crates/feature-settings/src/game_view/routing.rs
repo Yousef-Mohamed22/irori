@@ -228,6 +228,7 @@ impl GameSettingsView {
             .game(&self.id)
             .is_some_and(|g| irori_services::hex_patch::supports_hex_patches(&g));
         let supports_cheats = backend(cx).supports_emu_cheats(&self.id);
+        let supports_textures = backend(cx).supports_emu_textures(&self.id);
         let has_display_perf = !self.display_perf_tabs(cx).is_empty();
         let has_hud = self.has_subtab_fields("hud", cx);
         let has_optiscaler = self.supports_graphics_mods(cx);
@@ -266,6 +267,7 @@ impl GameSettingsView {
                 GameSection::Mods => supports_mods,
                 GameSection::HexPatches => supports_hex,
                 GameSection::Cheats => supports_cheats,
+                GameSection::Textures => supports_textures,
                 GameSection::Log => !is_steam,
             })
             .collect()

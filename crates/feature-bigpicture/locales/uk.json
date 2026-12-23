@@ -1197,5 +1197,22 @@
   "bigpicture.cheats.count_desc_one": "Доступний 1 запис",
   "bigpicture.cheats.filtered_count_desc": "{visible} із {total} записів",
   "bigpicture.cheats.empty_official_hint": "Записів поки немає. Скористайтеся «Оновити офіційні патчі» нижче.",
-  "bigpicture.cheats.empty_hint": "У теці читів емулятора записів не знайдено."
+  "bigpicture.cheats.empty_hint": "У теці читів емулятора записів не знайдено.",
+  "bigpicture.options.tab.textures": "Пакети текстур",
+  "bigpicture.options.tag.textures": "HD-текстури",
+  "bigpicture.textures.cancel": "Скасувати завантаження",
+  "bigpicture.textures.loading": "Пошук текстур на archive.org...",
+  "bigpicture.textures.available_count": "Знайдено онлайн-пакетів: {count}",
+  "bigpicture.textures.search_online": "Шукати на archive.org",
+  "bigpicture.textures.install_local": "Встановити локальний файл або теку",
+  "bigpicture.textures.install_local_desc": "Виберіть .zip, .7z або теку для автоматичного встановлення",
+  "bigpicture.textures.remove": "Видалити встановлений пакет",
+  "bigpicture.textures.installed_badge": "Встановлено",
+  "bigpicture.textures.install_action": "Встановити",
+  "bigpicture.textures.installed_ok": "HD-пакет текстур встановлено та ввімкнено.",
+  "bigpicture.textures.removed_ok": "HD-пакет текстур видалено.",
+  "bigpicture.textures.available_count_one": "Знайдено 1 онлайн-пакет",
+  "bigpicture.textures.confirm_remove": "Натисніть ще раз, щоб видалити",
+  "bigpicture.textures.confirm_remove_desc": "Видалить {name} ({size}) з диска",
+  "bigpicture.textures.confirm_badge": "Підтвердити"
 }

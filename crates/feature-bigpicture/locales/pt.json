@@ -1197,5 +1197,22 @@
   "bigpicture.cheats.count_desc_one": "1 item disponível",
   "bigpicture.cheats.filtered_count_desc": "{visible} de {total} itens",
   "bigpicture.cheats.empty_official_hint": "Ainda não há itens. Usa Atualizar patches oficiais abaixo.",
-  "bigpicture.cheats.empty_hint": "Nenhum item encontrado na pasta de cheats do emulador."
+  "bigpicture.cheats.empty_hint": "Nenhum item encontrado na pasta de cheats do emulador.",
+  "bigpicture.options.tab.textures": "Pacotes de texturas",
+  "bigpicture.options.tag.textures": "Texturas HD",
+  "bigpicture.textures.cancel": "Cancelar download",
+  "bigpicture.textures.loading": "Buscando pacotes de texturas no archive.org...",
+  "bigpicture.textures.available_count": "{count} pacotes online encontrados",
+  "bigpicture.textures.search_online": "Buscar no archive.org",
+  "bigpicture.textures.install_local": "Instalar arquivo ou pasta local",
+  "bigpicture.textures.install_local_desc": "Escolha um .zip, .7z ou pasta para instalar e ativar automaticamente",
+  "bigpicture.textures.remove": "Remover pacote instalado",
+  "bigpicture.textures.installed_badge": "Instalado",
+  "bigpicture.textures.install_action": "Instalar",
+  "bigpicture.textures.installed_ok": "Pacote de texturas HD instalado e ativado.",
+  "bigpicture.textures.removed_ok": "Pacote de texturas HD removido.",
+  "bigpicture.textures.available_count_one": "1 pacote online encontrado",
+  "bigpicture.textures.confirm_remove": "Prime novamente para remover",
+  "bigpicture.textures.confirm_remove_desc": "Elimina {name} ({size}) do disco",
+  "bigpicture.textures.confirm_badge": "Confirmar"
 }

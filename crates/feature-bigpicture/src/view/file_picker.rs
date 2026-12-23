@@ -78,6 +78,8 @@ pub(crate) enum FilePickerTarget {
     LibraryMusic,
     /// Pick a local folder containing custom UI sound pack `.wav` files.
     SoundPack,
+    /// Pick a local `.zip`, `.7z`, or folder HD texture pack for `GameId`.
+    TexturePack(GameId),
 }
 
 impl FilePickerTarget {
@@ -98,6 +100,7 @@ impl FilePickerTarget {
             Self::ThemeMusic(_) | Self::CollectionMusic(_) | Self::LibraryMusic => {
                 irori_core::settings::AUDIO_EXTENSIONS
             }
+            Self::TexturePack(_) => &["zip", "7z"],
             _ => &[],
         }
     }
@@ -588,6 +591,9 @@ impl BigPictureView {
             }
             FilePickerTarget::RestorePrefixDest { id, archive } => {
                 self.update_bp_restore_prefix_dest(id, archive, chosen, window, cx);
+            }
+            FilePickerTarget::TexturePack(id) => {
+                self.install_bp_local_texture_pack(id, chosen, window, cx);
             }
             target @ (FilePickerTarget::PreviewVideo(_)
             | FilePickerTarget::ThemeMusic(_)

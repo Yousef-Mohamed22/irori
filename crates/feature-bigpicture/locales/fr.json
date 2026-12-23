@@ -1197,5 +1197,22 @@
   "bigpicture.cheats.count_desc_one": "1 entrée disponible",
   "bigpicture.cheats.filtered_count_desc": "{visible} sur {total} entrées",
   "bigpicture.cheats.empty_official_hint": "Aucune entrée pour l'instant. Utilisez Mettre à jour les correctifs officiels ci-dessous.",
-  "bigpicture.cheats.empty_hint": "Aucune entrée trouvée dans le dossier des codes de l'émulateur."
+  "bigpicture.cheats.empty_hint": "Aucune entrée trouvée dans le dossier des codes de l'émulateur.",
+  "bigpicture.options.tab.textures": "Texture packs",
+  "bigpicture.options.tag.textures": "HD Textures",
+  "bigpicture.textures.cancel": "Cancel download",
+  "bigpicture.textures.loading": "Searching archive.org texture packs...",
+  "bigpicture.textures.available_count": "{count} online packs matched",
+  "bigpicture.textures.search_online": "Search archive.org",
+  "bigpicture.textures.install_local": "Install local file or folder",
+  "bigpicture.textures.install_local_desc": "Pick a .zip, .7z, or folder to install and enable automatically",
+  "bigpicture.textures.remove": "Remove installed pack",
+  "bigpicture.textures.installed_badge": "Installed",
+  "bigpicture.textures.install_action": "Install",
+  "bigpicture.textures.installed_ok": "HD texture pack installed and enabled.",
+  "bigpicture.textures.removed_ok": "HD texture pack removed.",
+  "bigpicture.textures.available_count_one": "1 pack en ligne trouvé",
+  "bigpicture.textures.confirm_remove": "Appuyez à nouveau pour supprimer",
+  "bigpicture.textures.confirm_remove_desc": "Supprime {name} ({size}) du disque",
+  "bigpicture.textures.confirm_badge": "Confirmer"
 }
