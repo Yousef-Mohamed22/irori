@@ -616,6 +616,7 @@ impl BigPictureView {
                             self.refresh_system_hub(cx);
                         }
                         self.overlay = Some(Overlay::Menu { ix: 0 });
+                        self.qa_scroll.scroll_to_item(0);
                     }
                     GamepadInput::Up | GamepadInput::Down => {
                         self.system_hub.confirm_close_window = None;
@@ -625,6 +626,9 @@ impl BigPictureView {
                             (ix + 1).min(last)
                         };
                         self.overlay = Some(Overlay::Menu { ix: next });
+                        if rows.get(next) != Some(&crate::quick_access::QuickRow::OpenPower) {
+                            self.qa_scroll.scroll_to_item(next);
+                        }
                     }
                     GamepadInput::Confirm => {
                         if let Some(row) = rows.get(ix).cloned() {

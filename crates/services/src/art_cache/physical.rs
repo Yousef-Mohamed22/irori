@@ -173,8 +173,74 @@ fn has_clear_edge(img: &RgbaImage) -> bool {
     false
 }
 
+/// Read `source`, trim empty transparent margins (when an alpha channel is
+/// present, keeping a small 2px breathing margin so antialiased edges stay
+/// intact), scale to fit `width`, write atomically as PNG to `out`, and return
+/// the final `(width, height)` pixel dimensions. Blocking.
+pub fn write_trimmed_logo(source: &Path, width: u32, out: &Path) -> Result<(u32, u32)> {
+    let meta = std::fs::metadata(source)
+        .with_context(|| format!("reading metadata for {}", source.display()))?;
+    if meta.len() == 0 || meta.len() > MAX_PHYSICAL_BYTES as u64 {
+        bail!("logo image file size is out of bounds");
+    }
+    let bytes = std::fs::read(source)
+        .with_context(|| format!("reading logo source {}", source.display()))?;
+    let reader = ImageReader::new(Cursor::new(&bytes))
+        .with_guessed_format()
+        .context("could not sniff logo image format")?;
+    let (w, h) = reader
+        .into_dimensions()
+        .context("could not read logo dimensions")?;
+    if w == 0
+        || h == 0
+        || w > MAX_PHYSICAL_DIM
+        || h > MAX_PHYSICAL_DIM
+        || u64::from(w).saturating_mul(u64::from(h)) > MAX_PHYSICAL_PIXELS
+    {
+        bail!("logo image dimensions are out of bounds");
+    }
+    let decoded = image::load_from_memory(&bytes).context("could not decode logo image")?;
+    let trimmed = if decoded.color().has_alpha() {
+        let rgba = decoded.to_rgba8();
+        if let Some((min_x, min_y, crop_w, crop_h)) = visible_bounds_alpha(&rgba, 4) {
+            let pad = 2u32;
+            let x0 = min_x.saturating_sub(pad);
+            let y0 = min_y.saturating_sub(pad);
+            let x1 = (min_x + crop_w + pad).min(rgba.width());
+            let y1 = (min_y + crop_h + pad).min(rgba.height());
+            DynamicImage::ImageRgba8(
+                image::imageops::crop_imm(&rgba, x0, y0, x1 - x0, y1 - y0).to_image(),
+            )
+        } else {
+            DynamicImage::ImageRgba8(rgba)
+        }
+    } else {
+        decoded
+    };
+    let max_h = max_thumb_height(width);
+    let (tw, th) = trimmed.dimensions();
+    let final_img = if tw > width || th > max_h {
+        trimmed.resize(width, max_h, image::imageops::FilterType::CatmullRom)
+    } else {
+        trimmed
+    };
+    let dims = final_img.dimensions();
+    if let Some(dir) = out.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    let tmp = out.with_extension("tmp");
+    final_img.save_with_format(&tmp, ImageFormat::Png)?;
+    std::fs::rename(&tmp, out)?;
+    Ok(dims)
+}
+
 /// Tight `(min_x, min_y, width, height)` bounding box of pixels with `alpha > 0`.
 fn visible_bounds(img: &RgbaImage) -> Option<(u32, u32, u32, u32)> {
+    visible_bounds_alpha(img, 0)
+}
+
+/// Tight `(min_x, min_y, width, height)` bounding box of pixels with `alpha > min_alpha`.
+fn visible_bounds_alpha(img: &RgbaImage, min_alpha: u8) -> Option<(u32, u32, u32, u32)> {
     let (w, h) = img.dimensions();
     let mut min_x = w;
     let mut min_y = h;
@@ -182,7 +248,7 @@ fn visible_bounds(img: &RgbaImage) -> Option<(u32, u32, u32, u32)> {
     let mut max_y = 0u32;
     let mut found = false;
     for (x, y, px) in img.enumerate_pixels() {
-        if px.0[3] > 0 {
+        if px.0[3] > min_alpha {
             found = true;
             min_x = min_x.min(x);
             min_y = min_y.min(y);
@@ -279,5 +345,24 @@ mod tests {
                 .await
                 .is_err()
         );
+    }
+
+    #[test]
+    fn write_trimmed_logo_crops_transparent_padding_and_keeps_margin() {
+        let tmp = tempfile::tempdir().unwrap();
+        let src = tmp.path().join("padded-logo.png");
+        let out = tmp.path().join("trimmed-logo.png");
+        let mut canvas = RgbaImage::from_pixel(400, 200, Rgba([0, 0, 0, 0]));
+        // Low-alpha dust that should be ignored (<= 4).
+        canvas.put_pixel(10, 10, Rgba([255, 255, 255, 3]));
+        for y in 80..120 {
+            for x in 150..250 {
+                canvas.put_pixel(x, y, Rgba([240, 200, 90, 255]));
+            }
+        }
+        std::fs::write(&src, encode_png(&canvas)).unwrap();
+        let dims = write_trimmed_logo(&src, 512, &out).unwrap();
+        assert_eq!(dims, (104, 44));
+        assert!(out.is_file());
     }
 }

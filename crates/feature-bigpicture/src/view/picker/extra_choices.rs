@@ -281,8 +281,7 @@ impl BigPictureView {
                 .into_iter()
                 .map(|kind| opt(kind.label(), editor.draft.shelves.contains(&kind)))
                 .collect(),
-            EditorRow::AutoAccent
-            | EditorRow::ExpandCover
+            EditorRow::ExpandCover
             | EditorRow::SoundPack
             | EditorRow::Reset
             | EditorRow::Delete => Vec::new(),

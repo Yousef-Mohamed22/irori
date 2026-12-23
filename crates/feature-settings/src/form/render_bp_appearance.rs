@@ -3,15 +3,15 @@
 //! `irori_ui::components::bp_layout_preview`.
 
 use gpui_kit::assets::IconName;
-use gpui_kit::component::{StyledExt as _, h_flex};
+use gpui_kit::component::{ActiveTheme as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     AnyElement, Context, Hsla, IntoElement, ParentElement as _, PathPromptOptions, Rgba,
-    StatefulInteractiveElement as _, Styled as _, Window, div,
+    SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
 };
 use irori_ui::components::{
     CapsuleBtn, Pill, PillTone, bp_accent_swatch, bp_cover_shape_card, bp_layout_card,
-    bp_theme_card,
+    bp_look_card, bp_theme_card,
 };
 use irori_ui::i18n::t;
 use irori_ui::models;
@@ -117,6 +117,88 @@ fn accent_hue_hex(ix: usize) -> (String, Hsla) {
     (format!("#{r:02x}{g:02x}{b:02x}"), rgba.into())
 }
 
+struct DesktopLookSpec {
+    wireframe: &'static str,
+    label_key: &'static str,
+    desc_key: &'static str,
+    layout: &'static str,
+    cover_shape: &'static str,
+    theme: &'static str,
+    auto_accent: bool,
+    expand_cover: bool,
+    sounds: &'static str,
+    tint: Option<[u8; 3]>,
+    accent: Option<[u8; 3]>,
+}
+
+const BP_LOOKS: &[DesktopLookSpec] = &[
+    DesktopLookSpec {
+        wireframe: "cinema",
+        label_key: "settings.bp.look.cinema",
+        desc_key: "settings.bp.look.cinema_desc",
+        layout: "cinema",
+        cover_shape: "landscape",
+        theme: "builtin:noir",
+        auto_accent: true,
+        expand_cover: false,
+        sounds: "soft",
+        tint: Some([0x0a, 0x0b, 0x10]),
+        accent: Some([0xff, 0x7b, 0x3b]),
+    },
+    DesktopLookSpec {
+        wireframe: "shelves_hero",
+        label_key: "settings.bp.look.console",
+        desc_key: "settings.bp.look.console_desc",
+        layout: "shelves",
+        cover_shape: "portrait",
+        theme: "",
+        auto_accent: true,
+        expand_cover: true,
+        sounds: "soft",
+        tint: None,
+        accent: Some([0x63, 0x9b, 0xff]),
+    },
+    DesktopLookSpec {
+        wireframe: "shelves_retro",
+        label_key: "settings.bp.look.retro",
+        desc_key: "settings.bp.look.retro_desc",
+        layout: "shelves",
+        cover_shape: "auto",
+        theme: "builtin:hearth",
+        auto_accent: false,
+        expand_cover: false,
+        sounds: "classic",
+        tint: Some([0x16, 0x11, 0x0e]),
+        accent: Some([0xe6, 0x93, 0x45]),
+    },
+    DesktopLookSpec {
+        wireframe: "compact",
+        label_key: "settings.bp.look.handheld",
+        desc_key: "settings.bp.look.handheld_desc",
+        layout: "compact",
+        cover_shape: "portrait",
+        theme: "builtin:glacier",
+        auto_accent: false,
+        expand_cover: false,
+        sounds: "soft",
+        tint: Some([0x0d, 0x15, 0x1d]),
+        accent: Some([0x5a, 0xc8, 0xfa]),
+    },
+];
+
+fn parse_hex_hsla(hex: &str) -> Option<Hsla> {
+    let raw = hex.trim().strip_prefix('#')?;
+    if raw.len() != 6 || !raw.is_ascii() {
+        return None;
+    }
+    let v = u32::from_str_radix(raw, 16).ok()?;
+    Some(rgb_hsla([
+        ((v >> 16) & 0xff) as u8,
+        ((v >> 8) & 0xff) as u8,
+        (v & 0xff) as u8,
+    ]))
+}
+
 impl SettingsForm {
     pub(super) fn render_bp_layout_cards(
         &self,
@@ -129,24 +211,113 @@ impl SettingsForm {
         } else {
             raw.trim()
         };
-        h_flex()
+        let app = models(cx).settings.read(cx).app.clone();
+        let cur_theme = app.ui.big_picture_theme.trim();
+        let cur_shape = app.big_picture.cover_shape.as_deref().unwrap_or("").trim();
+        let cur_shape_eff = if cur_shape.is_empty() {
+            "portrait"
+        } else {
+            cur_shape
+        };
+        let muted_fg = cx.theme().muted_foreground;
+        let looks_strip =
+            h_flex()
+                .w_full()
+                .gap_2()
+                .flex_wrap()
+                .children(BP_LOOKS.iter().enumerate().map(|(ix, spec)| {
+                    let theme_match = cur_theme.eq_ignore_ascii_case(spec.theme)
+                        || (spec.theme.is_empty()
+                            && cur_theme.eq_ignore_ascii_case("builtin:irori"));
+                    let active = current.eq_ignore_ascii_case(spec.layout)
+                        && cur_shape_eff.eq_ignore_ascii_case(spec.cover_shape)
+                        && theme_match
+                        && app.big_picture.auto_accent == spec.auto_accent
+                        && app.big_picture.expand_focused_cover == spec.expand_cover;
+                    bp_look_card(
+                        ("settings-bp-look", ix),
+                        spec.wireframe,
+                        t(spec.label_key),
+                        t(spec.desc_key),
+                        (spec.tint.map(rgb_hsla), spec.accent.map(rgb_hsla)),
+                        active,
+                        cx,
+                    )
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        this.write(path, Value::String(spec.layout.to_owned()), window, cx);
+                        this.write(
+                            "iroriBigPicture.coverShape",
+                            Value::String(spec.cover_shape.to_owned()),
+                            window,
+                            cx,
+                        );
+                        this.write(
+                            "iroriUi.bigPictureTheme",
+                            Value::String(spec.theme.to_owned()),
+                            window,
+                            cx,
+                        );
+                        this.write(
+                            "iroriUi.bigPictureAccent",
+                            Value::String(String::new()),
+                            window,
+                            cx,
+                        );
+                        this.write(
+                            "iroriBigPicture.autoAccent",
+                            Value::Bool(spec.auto_accent),
+                            window,
+                            cx,
+                        );
+                        this.write(
+                            "iroriBigPicture.expandFocusedCover",
+                            Value::Bool(spec.expand_cover),
+                            window,
+                            cx,
+                        );
+                        this.write(
+                            "iroriBigPicture.sounds",
+                            Value::String(spec.sounds.to_owned()),
+                            window,
+                            cx,
+                        );
+                    }))
+                }));
+        let layout_strip =
+            h_flex()
+                .w_full()
+                .gap_2()
+                .flex_wrap()
+                .children(BP_LAYOUTS.iter().enumerate().map(|(ix, &(id, label_key))| {
+                    bp_layout_card(
+                        ("settings-bp-layout", ix),
+                        id,
+                        t(label_key),
+                        current.eq_ignore_ascii_case(id),
+                        false,
+                        cx,
+                    )
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        this.write(path, Value::String(id.to_owned()), window, cx);
+                    }))
+                }));
+        v_flex()
             .w_full()
-            .gap_2()
-            .flex_wrap()
-            .children(BP_LAYOUTS.iter().enumerate().map(|(ix, &(id, label_key))| {
-                bp_layout_card(
-                    ("settings-bp-layout", ix),
-                    id,
-                    t(label_key),
-                    current.eq_ignore_ascii_case(id)
-                        || (id.is_empty() && current.eq_ignore_ascii_case("builtin:irori")),
-                    false,
-                    cx,
-                )
-                .on_click(cx.listener(move |this, _, window, cx| {
-                    this.write(path, Value::String(id.to_owned()), window, cx);
-                }))
-            }))
+            .gap_3()
+            .child(
+                v_flex()
+                    .w_full()
+                    .gap_1p5()
+                    .child(
+                        div()
+                            .text_xs()
+                            .font_semibold()
+                            .text_color(muted_fg)
+                            .child(t("settings.bp.looks.heading")),
+                    )
+                    .child(looks_strip),
+            )
+            .child(layout_strip)
             .into_any_element()
     }
 
@@ -174,8 +345,7 @@ impl SettingsForm {
                             ("settings-bp-shape", ix),
                             id,
                             t(label_key),
-                            current.eq_ignore_ascii_case(id)
-                                || (id.is_empty() && current.eq_ignore_ascii_case("builtin:irori")),
+                            current.eq_ignore_ascii_case(id),
                             false,
                             cx,
                         )
@@ -249,9 +419,13 @@ impl SettingsForm {
             }))
             .into_any_element(),
         );
+        let mut matched_preset = false;
         for ix in 0..12 {
             let (hex, col) = accent_hue_hex(ix);
             let selected = !auto_accent && current_hex == hex;
+            if selected {
+                matched_preset = true;
+            }
             let hex_click = hex.clone();
             items.push(
                 bp_accent_swatch(
@@ -268,12 +442,25 @@ impl SettingsForm {
                 .into_any_element(),
             );
         }
+        let custom_swatch = (!auto_accent && !current_hex.is_empty() && !matched_preset)
+            .then(|| parse_hex_hsla(&current_hex).map(|col| (current_hex.clone(), col)))
+            .flatten();
         h_flex()
             .w_full()
             .gap_2()
             .items_center()
             .flex_wrap()
             .children(items)
+            .when_some(custom_swatch, |d, (hex, col)| {
+                d.child(bp_accent_swatch(
+                    "settings-bp-accent-custom",
+                    Some(col),
+                    false,
+                    true,
+                    cx,
+                ))
+                .child(Pill::tonal(SharedString::from(hex), PillTone::Neutral))
+            })
             .when(auto_accent, |d| {
                 d.child(Pill::tonal(
                     t("settings.bp.accent.auto_badge"),

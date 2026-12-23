@@ -360,7 +360,7 @@ impl ArtStore {
         }
     }
 
-    fn schedule_aspect_save(&mut self, cx: &mut Context<Self>) {
+    pub(super) fn schedule_aspect_save(&mut self, cx: &mut Context<Self>) {
         let Some(backend) = crate::state::try_backend(cx) else {
             return;
         };

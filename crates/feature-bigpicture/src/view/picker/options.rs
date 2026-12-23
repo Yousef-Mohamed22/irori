@@ -115,12 +115,34 @@ impl BigPictureView {
         let return_overlay = self.captured_return_overlay();
         let scroll = ScrollHandle::new();
         scroll.scroll_to_item(ix);
+        let accent_hue_deg = self
+            .look
+            .editor
+            .as_ref()
+            .and_then(|ed| ed.accent_override)
+            .or(self.look.accent)
+            .map(super::super::editor::hue_from_rgb)
+            .unwrap_or(24);
+        let (editor_snapshot, editor_history_len) =
+            if super::visual::is_visual_editor_picker(&kind) {
+                self.look
+                    .editor
+                    .as_ref()
+                    .map(|ed| (Some(ed.snapshot()), ed.history.len()))
+                    .unwrap_or((None, 0))
+            } else {
+                (None, 0)
+            };
         self.set_picker_overlay(
             PickerState {
                 kind,
                 ix,
                 scroll,
                 slider: None,
+                accent_hue_focus: false,
+                accent_hue_deg,
+                editor_snapshot,
+                editor_history_len,
                 return_overlay,
             },
             cue,
@@ -175,6 +197,10 @@ impl BigPictureView {
                     state,
                     _sub: sub,
                 }),
+                accent_hue_focus: false,
+                accent_hue_deg: 24,
+                editor_snapshot: None,
+                editor_history_len: 0,
                 return_overlay,
             },
             true,

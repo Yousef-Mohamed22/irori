@@ -3518,5 +3518,14 @@
   "settings.bp.accent.auto_badge": "자동 (아트워크)",
   "settings.bp.sound_pack.default": "기본 효과음",
   "settings.bp.sound_pack.choose": "폴더 선택",
-  "settings.bp.sound_pack.clear": "초기화"
+  "settings.bp.sound_pack.clear": "초기화",
+  "settings.bp.looks.heading": "빠른 스타일",
+  "settings.bp.look.cinema": "시네마",
+  "settings.bp.look.cinema_desc": "와이드 배경, 가로 스트립, 자동 강조색",
+  "settings.bp.look.console": "확장 선반",
+  "settings.bp.look.console_desc": "확장 표지 선반과 자동 강조색",
+  "settings.bp.look.retro": "레트로 패키지",
+  "settings.bp.look.retro_desc": "원본 콘솔 박스 비율, Hearth 팔레트, 클래식 효과음",
+  "settings.bp.look.handheld": "컴팩트 목록",
+  "settings.bp.look.handheld_desc": "옆에 표지 미리보기가 있는 빠른 제목 목록"
 }

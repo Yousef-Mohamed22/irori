@@ -361,7 +361,12 @@ impl BigPictureView {
             .border_1()
             .border_color(border)
             .shadow_lg()
-            .child(img(frame).size_full().object_fit(ObjectFit::Contain))
+            .child(
+                img(frame)
+                    .size_full()
+                    .rounded(radius)
+                    .object_fit(ObjectFit::Contain),
+            )
             .into_any_element()
     }
 

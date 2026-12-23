@@ -3518,5 +3518,14 @@
   "settings.bp.accent.auto_badge": "自动（封面）",
   "settings.bp.sound_pack.default": "内置音效",
   "settings.bp.sound_pack.choose": "选择文件夹",
-  "settings.bp.sound_pack.clear": "重置"
+  "settings.bp.sound_pack.clear": "重置",
+  "settings.bp.looks.heading": "快捷外观",
+  "settings.bp.look.cinema": "影院",
+  "settings.bp.look.cinema_desc": "宽屏背景、横版条带、自动取色",
+  "settings.bp.look.console": "展开书架",
+  "settings.bp.look.console_desc": "可展开封面书架与自动取色",
+  "settings.bp.look.retro": "复古盒装",
+  "settings.bp.look.retro_desc": "主机原始盒装比例、暖炉配色、经典音效",
+  "settings.bp.look.handheld": "紧凑列表",
+  "settings.bp.look.handheld_desc": "带侧边封面预览的快速游戏列表"
 }

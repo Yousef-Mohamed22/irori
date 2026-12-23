@@ -3518,5 +3518,14 @@
   "settings.bp.accent.auto_badge": "自動（封面）",
   "settings.bp.sound_pack.default": "內建音效",
   "settings.bp.sound_pack.choose": "選擇資料夾",
-  "settings.bp.sound_pack.clear": "重設"
+  "settings.bp.sound_pack.clear": "重設",
+  "settings.bp.looks.heading": "快捷外觀",
+  "settings.bp.look.cinema": "影院",
+  "settings.bp.look.cinema_desc": "寬螢幕背景、橫式條帶、自動取色",
+  "settings.bp.look.console": "展開書架",
+  "settings.bp.look.console_desc": "可展開封面書架與自動取色",
+  "settings.bp.look.retro": "復古盒裝",
+  "settings.bp.look.retro_desc": "主機原始盒裝比例、暖爐配色、經典音效",
+  "settings.bp.look.handheld": "精簡清單",
+  "settings.bp.look.handheld_desc": "附側邊封面預覽的快速遊戲清單"
 }

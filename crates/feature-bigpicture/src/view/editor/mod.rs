@@ -14,7 +14,7 @@ use gpui_kit::{
     ParentElement as _, Role, SharedString, StatefulInteractiveElement as _, Styled as _, Task,
     Window, div, rems,
 };
-use irori_ui::i18n::{t, t_args};
+use irori_ui::i18n::t;
 
 use super::home::spring_scroll_y;
 use super::overlay::step_index;
@@ -26,7 +26,7 @@ use crate::gamepad::GamepadInput;
 use crate::layout::{HomeLayout, Metrics, list_scroll};
 use crate::theme::looks::LookPreset;
 use crate::theme::store::{self, ThemeRef};
-use crate::theme::{CoverShape, Rgb, ShelfKind, Theme, ThemeError, gallery};
+use crate::theme::{CoverShape, Rgb, ShelfKind, ThemeError, gallery};
 
 /// Width of the editor sheet, in rem.
 const SHEET_W: f32 = 30.0;
@@ -37,242 +37,13 @@ const TITLE_H: f32 = 4.5;
 
 mod draft;
 
-pub(crate) use draft::EditorRow;
+pub(super) use draft::Editor;
 use draft::toggle_shelf_in_list;
 pub(in crate::view) use draft::{
-    BACKDROP_KINDS, accent_options, apply_appearance_overrides, cover_shape_label,
+    BACKDROP_KINDS, accent_from_hue, accent_options, apply_appearance_overrides, cover_shape_label,
+    hue_from_rgb,
 };
-
-#[derive(Clone, PartialEq)]
-pub(crate) struct EditorSnapshot {
-    source: ThemeRef,
-    base: Theme,
-    layout: HomeLayout,
-    cover_shape: Option<CoverShape>,
-    accent: Option<Rgb>,
-    auto_accent: bool,
-    expand_focused_cover: bool,
-    backdrop: Option<String>,
-    shelves: Option<Vec<ShelfKind>>,
-}
-
-/// The Appearance editor's live state while open over Home.
-pub(super) struct Editor {
-    pub(crate) base: Theme,
-    pub(crate) draft: Theme,
-    pub(crate) layout: HomeLayout,
-    pub(crate) source: ThemeRef,
-    pub(crate) cover_shape_override: Option<CoverShape>,
-    pub(crate) accent_override: Option<Rgb>,
-    pub(crate) auto_accent: bool,
-    pub(crate) expand_focused_cover: bool,
-    pub(crate) sound_pack: Option<String>,
-    pub(crate) backdrop_override: Option<String>,
-    pub(crate) shelves_override: Option<Vec<ShelfKind>>,
-    pub(crate) ix: usize,
-    pub(crate) history: Vec<EditorSnapshot>,
-    pub(crate) undone: Vec<EditorSnapshot>,
-}
-
-/// Changes the editor can undo.
-const UNDO_STEPS: usize = 100;
-
-impl Editor {
-    pub(crate) fn rows(&self) -> Vec<EditorRow> {
-        let mut rows = vec![
-            EditorRow::Layout,
-            EditorRow::Theme,
-            EditorRow::Accent,
-            EditorRow::Backdrop,
-            EditorRow::HomeShelves,
-            EditorRow::CoverShape,
-            EditorRow::Looks,
-            EditorRow::AutoAccent,
-            EditorRow::ExpandCover,
-            EditorRow::SoundPack,
-            EditorRow::Reset,
-        ];
-        if matches!(self.source, ThemeRef::User(_)) {
-            rows.push(EditorRow::Delete);
-        }
-        rows
-    }
-
-    fn snapshot(&self) -> EditorSnapshot {
-        EditorSnapshot {
-            source: self.source.clone(),
-            base: self.base.clone(),
-            layout: self.layout,
-            cover_shape: self.cover_shape_override,
-            accent: self.accent_override,
-            auto_accent: self.auto_accent,
-            expand_focused_cover: self.expand_focused_cover,
-            backdrop: self.backdrop_override.clone(),
-            shelves: self.shelves_override.clone(),
-        }
-    }
-
-    fn apply_snapshot(&mut self, snap: EditorSnapshot) {
-        self.source = snap.source;
-        self.base = snap.base;
-        self.layout = snap.layout;
-        self.cover_shape_override = snap.cover_shape;
-        self.accent_override = snap.accent;
-        self.auto_accent = snap.auto_accent;
-        self.expand_focused_cover = snap.expand_focused_cover;
-        self.backdrop_override = snap.backdrop;
-        self.shelves_override = snap.shelves;
-        self.rebuild_draft();
-    }
-
-    fn rebuild_draft(&mut self) {
-        let mut draft = apply_appearance_overrides(
-            self.base.clone(),
-            self.accent_override,
-            self.backdrop_override.as_deref(),
-            self.shelves_override.as_deref(),
-        );
-        if let Some(shape) = self.cover_shape_override {
-            draft.covers.shape = shape;
-        }
-        self.draft = draft;
-    }
-
-    fn record(&mut self, rebuild: bool, f: impl FnOnce(&mut Self)) -> bool {
-        let before = self.snapshot();
-        f(self);
-        if rebuild {
-            self.rebuild_draft();
-        }
-        self.history.push(before);
-        if self.history.len() > UNDO_STEPS {
-            self.history.remove(0);
-        }
-        self.undone.clear();
-        true
-    }
-
-    fn set_scheme(&mut self, source: ThemeRef, base: Theme) -> bool {
-        if self.source == source && self.accent_override.is_none() {
-            return false;
-        }
-        self.record(true, |s| {
-            s.source = source;
-            s.base = base;
-            s.accent_override = None;
-        })
-    }
-
-    fn reset_to_defaults(&mut self) -> bool {
-        let default_ref = ThemeRef::BuiltIn(gallery::DEFAULT_ID.into());
-        if self.layout == HomeLayout::default()
-            && self.source == default_ref
-            && self.cover_shape_override.is_none()
-            && self.accent_override.is_none()
-            && !self.auto_accent
-            && !self.expand_focused_cover
-            && self.backdrop_override.is_none()
-            && self.shelves_override.is_none()
-        {
-            return false;
-        }
-        self.record(true, |s| {
-            s.layout = HomeLayout::default();
-            s.source = default_ref;
-            s.base = gallery::all()[0].theme.clone();
-            s.cover_shape_override = None;
-            s.accent_override = None;
-            s.auto_accent = false;
-            s.expand_focused_cover = false;
-            s.backdrop_override = None;
-            s.shelves_override = None;
-        })
-    }
-
-    fn swap_history(&mut self, forward: bool) -> bool {
-        let Some(target) = (if forward {
-            self.undone.pop()
-        } else {
-            self.history.pop()
-        }) else {
-            return false;
-        };
-        let snap = self.snapshot();
-        if forward {
-            self.history.push(snap);
-        } else {
-            self.undone.push(snap);
-        }
-        self.apply_snapshot(target);
-        true
-    }
-
-    /// The text of `row`'s value.
-    fn value(&self, row: EditorRow) -> Option<SharedString> {
-        let theme = &self.draft;
-        Some(match row {
-            EditorRow::Looks => t("bigpicture.editor.looks_choose"),
-            EditorRow::Layout => self.layout.label(),
-            EditorRow::CoverShape => cover_shape_label(theme.covers.shape),
-            EditorRow::Theme => match &self.source {
-                ThemeRef::BuiltIn(id) if id == gallery::DEFAULT_ID => {
-                    t("bigpicture.editor.scheme_follow_app")
-                }
-                _ => self.base.name.clone().into(),
-            },
-            EditorRow::Accent => {
-                if self.auto_accent {
-                    t("bigpicture.editor.accent_auto")
-                } else {
-                    match self.accent_override {
-                        Some(c) => SharedString::from(c.hex()),
-                        None => t("bigpicture.editor.color_default"),
-                    }
-                }
-            }
-            EditorRow::AutoAccent => t(if self.auto_accent {
-                "bigpicture.toggle.on"
-            } else {
-                "bigpicture.toggle.off"
-            }),
-            EditorRow::ExpandCover => t(if self.expand_focused_cover {
-                "bigpicture.toggle.on"
-            } else {
-                "bigpicture.toggle.off"
-            }),
-            EditorRow::Backdrop => theme.background.label(),
-            EditorRow::HomeShelves => {
-                let count = ShelfKind::PRIMARY
-                    .iter()
-                    .filter(|k| theme.shelves.contains(k))
-                    .count();
-                if count == 0 {
-                    t("bigpicture.editor.shelves_none")
-                } else {
-                    t_args(
-                        "bigpicture.editor.shelves_count",
-                        &[("count", count.to_string().as_str())],
-                    )
-                }
-            }
-            EditorRow::SoundPack => self
-                .sound_pack
-                .as_deref()
-                .map(|p| irori_ui::ambient_media::display_name(std::path::Path::new(p)))
-                .unwrap_or_else(|| t("bigpicture.editor.color_default")),
-            EditorRow::Reset | EditorRow::Delete => return None,
-        })
-    }
-
-    /// The colour a row shows as a swatch.
-    fn swatch(&self, row: EditorRow) -> Option<Rgb> {
-        match row {
-            EditorRow::Accent => self.accent_override,
-            EditorRow::Theme => self.base.palette.accent,
-            _ => None,
-        }
-    }
-}
+pub(crate) use draft::{EditorRow, EditorSnapshot};
 
 /// Run blocking file work on the backend's blocking pool.
 fn blocking<T: Send + 'static>(
@@ -373,6 +144,16 @@ impl BigPictureView {
             editor.ix = next;
         } else {
             match input {
+                GamepadInput::Alt
+                    if rows.get(ix) == Some(&EditorRow::SoundPack)
+                        && editor.sound_pack.is_some() =>
+                {
+                    self.clear_media_picker_target(
+                        &super::file_picker::FilePickerTarget::SoundPack,
+                        cx,
+                    );
+                    self.emit_cue(crate::nav_sound::Cue::Toggle, cx);
+                }
                 GamepadInput::Confirm | GamepadInput::Alt => {
                     if let Some(&row) = rows.get(ix) {
                         self.activate_editor_row(row, cx);
@@ -390,11 +171,32 @@ impl BigPictureView {
         cx.notify();
     }
 
+    /// Live-preview a choice while browsing a visual picker without persisting
+    /// side effects like navigation sounds yet.
+    pub(crate) fn editor_preview_choice(
+        &mut self,
+        row: EditorRow,
+        ix: usize,
+        cx: &mut Context<Self>,
+    ) {
+        self.apply_editor_choice_inner(row, ix, false, cx);
+    }
+
     /// Apply a discrete choice chosen inside `PickerKind::EditorChoice`.
     pub(crate) fn editor_apply_choice(
         &mut self,
         row: EditorRow,
         ix: usize,
+        cx: &mut Context<Self>,
+    ) {
+        self.apply_editor_choice_inner(row, ix, true, cx);
+    }
+
+    fn apply_editor_choice_inner(
+        &mut self,
+        row: EditorRow,
+        ix: usize,
+        commit_sounds: bool,
         cx: &mut Context<Self>,
     ) {
         if !row.is_picker() {
@@ -424,12 +226,14 @@ impl BigPictureView {
                             s.auto_accent = preset.auto_accent;
                             s.expand_focused_cover = preset.expand_focused_cover;
                         });
-                        let nav = preset.nav_sounds;
-                        let b = irori_ui::backend(cx);
-                        irori_ui::state::run_infallible(cx, async move {
-                            b.settings.update_app(|a| a.big_picture.sounds = nav);
-                        })
-                        .detach();
+                        if commit_sounds {
+                            let nav = preset.nav_sounds;
+                            let b = irori_ui::backend(cx);
+                            irori_ui::state::run_infallible(cx, async move {
+                                b.settings.update_app(|a| a.big_picture.sounds = nav);
+                            })
+                            .detach();
+                        }
                     }
                 }
                 EditorRow::Layout => {
@@ -488,8 +292,7 @@ impl BigPictureView {
                         });
                     }
                 }
-                EditorRow::AutoAccent
-                | EditorRow::ExpandCover
+                EditorRow::ExpandCover
                 | EditorRow::SoundPack
                 | EditorRow::Reset
                 | EditorRow::Delete => {}
@@ -503,12 +306,6 @@ impl BigPictureView {
     fn activate_editor_row(&mut self, row: EditorRow, cx: &mut Context<Self>) {
         match row {
             r if r.is_picker() => self.open_picker(PickerKind::EditorChoice { row: r }, cx),
-            EditorRow::AutoAccent => {
-                if let Some(editor) = &mut self.look.editor {
-                    editor.record(true, |s| s.auto_accent = !s.auto_accent);
-                    self.emit_cue(crate::nav_sound::Cue::Toggle, cx);
-                }
-            }
             EditorRow::ExpandCover => {
                 if let Some(editor) = &mut self.look.editor {
                     editor.record(false, |s| s.expand_focused_cover = !s.expand_focused_cover);

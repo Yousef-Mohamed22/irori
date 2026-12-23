@@ -38,6 +38,7 @@ use tokio::sync::Semaphore;
 mod cache;
 mod color;
 mod cover;
+mod logo;
 mod notify;
 mod physical;
 mod produce;
@@ -187,6 +188,7 @@ pub struct ArtStore {
     physical_ready: HashMap<(SharedString, u32), Arc<Path>>,
     physical_pending: HashSet<(SharedString, u32)>,
     physical_rejected: HashSet<(SharedString, u32)>,
+    logo: logo::LogoCache,
     /// When thumbnails produced in this session became ready (art already on
     /// disk is not listed: it shows at once and needs no fade).
     arrived: HashMap<ArtKey, Instant>,
@@ -294,6 +296,7 @@ pub(crate) fn install(cx: &mut App) {
         physical_ready: HashMap::new(),
         physical_pending: HashSet::new(),
         physical_rejected: HashSet::new(),
+        logo: logo::LogoCache::default(),
         arrived: HashMap::new(),
         ambient: HashMap::new(),
         aspects: HashMap::new(),
@@ -395,6 +398,7 @@ fn cached_files(url: &str) -> Vec<PathBuf> {
         files.push(thumb);
         files.push(thumb_path(url, width, true));
         files.push(physical::physical_thumb_path(url, width));
+        files.push(logo::logo_thumb_path(url, width));
     }
     files
 }
@@ -426,6 +430,7 @@ impl ArtStore {
         self.physical_ready.shrink_to_fit();
         self.physical_rejected.clear();
         self.physical_rejected.shrink_to_fit();
+        self.logo.clear_volatile();
         self.arrived.clear();
         self.arrived.shrink_to_fit();
         self.ambient.clear();
@@ -549,6 +554,11 @@ impl ArtStore {
         }
         if let Some(known) = self.aspects.get(url) {
             return *known;
+        }
+        if let Some(&hydrated) = self.aspects_by_digest.get(&digest(url)) {
+            self.aspects
+                .insert(SharedString::from(url.to_string()), Some(hydrated));
+            return Some(hydrated);
         }
         let url = SharedString::from(url.to_string());
         if self.aspect_wanted.insert(url.clone())
@@ -720,10 +730,12 @@ impl ArtStore {
                 store.cover_stood_in.retain(|k| !known(&k.0));
                 store.physical_ready.retain(|k, _| !known(&k.0));
                 store.physical_rejected.retain(|k| !known(&k.0));
+                store.logo.forget(&urls);
                 store.ambient.retain(|k, _| !known(&k.url));
                 store.aspects.retain(|k, _| !known(k));
                 for u in &urls {
                     store.aspects_by_digest.remove(&digest(u));
+                    store.aspects_by_digest.remove(&logo::logo_aspect_key(u));
                 }
                 store.shown.retain(|k, _| !known(k));
                 cx.notify();
@@ -736,9 +748,11 @@ impl ArtStore {
     pub fn retry_failed(&mut self, cx: &mut Context<Self>) {
         let before = self.ambient.len();
         self.ambient.retain(|_, a| a.is_some());
+        let logo_retried = self.logo.retry_failed();
         if !self.failed.is_empty()
             || !self.cover_failed.is_empty()
             || !self.physical_rejected.is_empty()
+            || logo_retried
             || self.ambient.len() != before
         {
             self.failed.clear();
@@ -758,6 +772,7 @@ impl ArtStore {
         self.cover_stood_in.clear();
         self.physical_ready.clear();
         self.physical_rejected.clear();
+        self.logo.clear_memory();
         self.arrived.clear();
         self.ambient.clear();
         self.aspects.clear();

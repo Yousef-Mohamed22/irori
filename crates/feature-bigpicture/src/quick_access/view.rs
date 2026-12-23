@@ -230,6 +230,7 @@ impl BigPictureView {
                     .flex_shrink_1()
                     .min_h_0()
                     .overflow_y_scroll()
+                    .track_scroll(&self.qa_scroll)
                     .gap_1()
                     .children(row_els),
             )

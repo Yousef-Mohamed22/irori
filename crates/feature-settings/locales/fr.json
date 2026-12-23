@@ -3518,5 +3518,14 @@
   "settings.bp.accent.auto_badge": "Auto (Artwork)",
   "settings.bp.sound_pack.default": "Sons intégrés",
   "settings.bp.sound_pack.choose": "Choisir un dossier",
-  "settings.bp.sound_pack.clear": "Réinitialiser"
+  "settings.bp.sound_pack.clear": "Réinitialiser",
+  "settings.bp.looks.heading": "Looks rapides",
+  "settings.bp.look.cinema": "Cinéma",
+  "settings.bp.look.cinema_desc": "Grand fond, bandeau paysage, accent dynamique",
+  "settings.bp.look.console": "Étagères Hero",
+  "settings.bp.look.console_desc": "Étagères à jaquettes extensibles et accent auto",
+  "settings.bp.look.retro": "Boîtes Rétro",
+  "settings.bp.look.retro_desc": "Boîtes d'origine, palette Hearth, sons classiques",
+  "settings.bp.look.handheld": "Liste Compacte",
+  "settings.bp.look.handheld_desc": "Liste rapide des titres avec jaquette latérale"
 }

@@ -3518,5 +3518,14 @@
   "settings.bp.accent.auto_badge": "自動 (アート)",
   "settings.bp.sound_pack.default": "内蔵サウンド",
   "settings.bp.sound_pack.choose": "フォルダを選択",
-  "settings.bp.sound_pack.clear": "リセット"
+  "settings.bp.sound_pack.clear": "リセット",
+  "settings.bp.looks.heading": "クイックルック",
+  "settings.bp.look.cinema": "シネマ",
+  "settings.bp.look.cinema_desc": "ワイド背景・横長帯・自動アクセント",
+  "settings.bp.look.console": "拡大シェルフ",
+  "settings.bp.look.console_desc": "展開カバー棚と自動アクセント",
+  "settings.bp.look.retro": "レトロパッケージ",
+  "settings.bp.look.retro_desc": "オリジナル箱比率・Hearth配色・クラシック音",
+  "settings.bp.look.handheld": "コンパクト一覧",
+  "settings.bp.look.handheld_desc": "横にカバーを表示する高速タイトル一覧"
 }

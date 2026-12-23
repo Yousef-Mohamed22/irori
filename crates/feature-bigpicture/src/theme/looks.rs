@@ -89,6 +89,14 @@ impl LookPreset {
         t(self.desc_key)
     }
 
+    pub(crate) fn wireframe_id(self) -> &'static str {
+        match self.id {
+            "console" => "shelves_hero",
+            "retro" => "shelves_retro",
+            _ => self.layout.id(),
+        }
+    }
+
     pub(crate) fn tint_hsla(self) -> Option<Hsla> {
         self.preview_tint.map(Rgb::hsla)
     }

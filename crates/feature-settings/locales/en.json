@@ -3518,5 +3518,14 @@
   "settings.bp.accent.auto_badge": "Auto (Artwork)",
   "settings.bp.sound_pack.default": "Built-in cues",
   "settings.bp.sound_pack.choose": "Choose folder",
-  "settings.bp.sound_pack.clear": "Reset"
+  "settings.bp.sound_pack.clear": "Reset",
+  "settings.bp.looks.heading": "Quick looks",
+  "settings.bp.look.cinema": "Cinema",
+  "settings.bp.look.cinema_desc": "Wide backdrop, landscape strip, dynamic accent",
+  "settings.bp.look.console": "Hero Shelves",
+  "settings.bp.look.console_desc": "Shelves with expanding hero covers and auto accent",
+  "settings.bp.look.retro": "Retro Boxes",
+  "settings.bp.look.retro_desc": "Original console box shapes, Hearth palette, Classic tones",
+  "settings.bp.look.handheld": "Compact List",
+  "settings.bp.look.handheld_desc": "Fast title list with side cover preview"
 }

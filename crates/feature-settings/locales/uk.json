@@ -3518,5 +3518,14 @@
   "settings.bp.accent.auto_badge": "Авто (обкладинка)",
   "settings.bp.sound_pack.default": "Вбудовані звуки",
   "settings.bp.sound_pack.choose": "Вибрати теку",
-  "settings.bp.sound_pack.clear": "Скинути"
+  "settings.bp.sound_pack.clear": "Скинути",
+  "settings.bp.looks.heading": "Швидкі стилі",
+  "settings.bp.look.cinema": "Кіно",
+  "settings.bp.look.cinema_desc": "Широкий фон, альбомна стрічка, автоакцент",
+  "settings.bp.look.console": "Полиці з акцентом",
+  "settings.bp.look.console_desc": "Полиці з розширенням обкладинки й автоакцентом",
+  "settings.bp.look.retro": "Ретро-коробки",
+  "settings.bp.look.retro_desc": "Рідні коробки консолей, палітра Hearth, класичні звуки",
+  "settings.bp.look.handheld": "Компактний список",
+  "settings.bp.look.handheld_desc": "Швидкий список ігор з обкладинкою збоку"
 }

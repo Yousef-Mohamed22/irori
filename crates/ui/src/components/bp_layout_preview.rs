@@ -258,6 +258,40 @@ fn layout_wireframe(layout_id: &str, ink: MiniInk) -> Div {
         "showcase" | "dock" | "crossbar" | "tiles" => {
             layout_wireframe_console(layout_id, stage, ink)
         }
+        "shelves_hero" => stage
+            .justify_between()
+            .child(
+                v_flex()
+                    .gap(px(3.))
+                    .child(mini_line(34., 4., ink.focus_border.opacity(0.85)))
+                    .child(mini_line(22., 2.5, ink.tile)),
+            )
+            .child(
+                h_flex()
+                    .gap(px(3.))
+                    .items_end()
+                    .child(mini_tile(34., 22., true, ink))
+                    .child(mini_tile(13., 20., false, ink))
+                    .child(mini_tile(13., 20., false, ink))
+                    .child(mini_tile(13., 20., false, ink)),
+            ),
+        "shelves_retro" => stage
+            .justify_between()
+            .child(
+                v_flex()
+                    .gap(px(3.))
+                    .child(mini_line(34., 4., ink.bar))
+                    .child(mini_line(22., 2.5, ink.tile)),
+            )
+            .child(
+                h_flex()
+                    .gap(px(3.))
+                    .items_end()
+                    .child(mini_tile(20., 20., true, ink))
+                    .child(mini_tile(26., 17., false, ink))
+                    .child(mini_tile(14., 23., false, ink))
+                    .child(mini_tile(19., 19., false, ink)),
+            ),
         // Default: Shelves
         _ => stage
             .justify_between()
@@ -520,12 +554,12 @@ pub fn bp_look_card(
     let c = UiColors::of(cx);
     let ink = MiniInk::from_ui(&c, accent, tint);
     card_shell(id, selected, &c)
-        .w(rems(10.0))
+        .w(rems(11.4))
         .child(layout_wireframe(layout_id, ink))
         .child(
             v_flex()
                 .w_full()
-                .gap(px(1.))
+                .gap(px(2.))
                 .child(
                     div()
                         .text_xs()
@@ -536,8 +570,9 @@ pub fn bp_look_card(
                 )
                 .child(
                     div()
+                        .w_full()
                         .text_xs()
-                        .truncate()
+                        .line_height(rems(0.95))
                         .text_color(c.muted)
                         .child(subtitle),
                 ),

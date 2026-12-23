@@ -333,6 +333,14 @@ pub(crate) struct PickerState {
     pub(crate) ix: usize,
     pub(crate) scroll: ScrollHandle,
     pub(crate) slider: Option<SliderModalState>,
+    /// True when the Accent picker's focus is on the continuous Hue bar row.
+    pub(crate) accent_hue_focus: bool,
+    /// Current 0..359 degree hue shown on the Accent picker's Hue slider bar.
+    pub(crate) accent_hue_deg: u16,
+    /// Editor snapshot captured on opening a visual `EditorChoice` picker so
+    /// `Back` reverts cleanly and `Confirm` collapses preview steps into one undo entry.
+    pub(crate) editor_snapshot: Option<super::editor::EditorSnapshot>,
+    pub(crate) editor_history_len: usize,
     /// Parent overlay to restore when this picker closes (e.g. `PerfStudio`,
     /// `HudCustomizer`, `Overlay::Menu`, `InstallSheet`, `ManageGame`).
     pub(crate) return_overlay: Option<Overlay>,

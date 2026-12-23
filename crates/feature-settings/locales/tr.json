@@ -3518,5 +3518,14 @@
   "settings.bp.accent.auto_badge": "Oto (Görsel)",
   "settings.bp.sound_pack.default": "Yerleşik sesler",
   "settings.bp.sound_pack.choose": "Klasör seç",
-  "settings.bp.sound_pack.clear": "Sıfırla"
+  "settings.bp.sound_pack.clear": "Sıfırla",
+  "settings.bp.looks.heading": "Hızlı stiller",
+  "settings.bp.look.cinema": "Sinema",
+  "settings.bp.look.cinema_desc": "Geniş arka plan, yatay şerit, dinamik vurgu",
+  "settings.bp.look.console": "Hero Raflar",
+  "settings.bp.look.console_desc": "Genişleyen kapaklı raflar ve otomatik vurgu",
+  "settings.bp.look.retro": "Retro Kutular",
+  "settings.bp.look.retro_desc": "Orijinal kutu oranları, Hearth paleti, klasik tonlar",
+  "settings.bp.look.handheld": "Kompakt Liste",
+  "settings.bp.look.handheld_desc": "Yanda kapak önizlemeli hızlı oyun listesi"
 }

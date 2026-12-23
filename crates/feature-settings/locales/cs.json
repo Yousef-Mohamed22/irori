@@ -3518,5 +3518,14 @@
   "settings.bp.accent.auto_badge": "Auto (Grafika)",
   "settings.bp.sound_pack.default": "Vestavěné zvuky",
   "settings.bp.sound_pack.choose": "Vybrat složku",
-  "settings.bp.sound_pack.clear": "Obnovit"
+  "settings.bp.sound_pack.clear": "Obnovit",
+  "settings.bp.looks.heading": "Rychlé styly",
+  "settings.bp.look.cinema": "Kino",
+  "settings.bp.look.cinema_desc": "Široké pozadí, pruh na šířku, dynamický akcent",
+  "settings.bp.look.console": "Hero police",
+  "settings.bp.look.console_desc": "Police s rozšiřujícími obaly a auto akcentem",
+  "settings.bp.look.retro": "Retro krabičky",
+  "settings.bp.look.retro_desc": "Originální tvary krabiček, paleta Hearth, klasické tóny",
+  "settings.bp.look.handheld": "Kompaktní seznam",
+  "settings.bp.look.handheld_desc": "Rychlý seznam titulů s obalem na boku"
 }

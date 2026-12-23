@@ -3518,5 +3518,14 @@
   "settings.bp.accent.auto_badge": "Auto (Grafică)",
   "settings.bp.sound_pack.default": "Sunete integrate",
   "settings.bp.sound_pack.choose": "Alege folderul",
-  "settings.bp.sound_pack.clear": "Resetează"
+  "settings.bp.sound_pack.clear": "Resetează",
+  "settings.bp.looks.heading": "Stiluri rapide",
+  "settings.bp.look.cinema": "Cinema",
+  "settings.bp.look.cinema_desc": "Fundal amplu, bandă peisaj, accent dinamic",
+  "settings.bp.look.console": "Rafturi Hero",
+  "settings.bp.look.console_desc": "Rafturi cu coperte extensibile și accent automat",
+  "settings.bp.look.retro": "Cutii Retro",
+  "settings.bp.look.retro_desc": "Carcase originale, paletă Hearth, tonuri clasice",
+  "settings.bp.look.handheld": "Listă compactă",
+  "settings.bp.look.handheld_desc": "Listă rapidă de titluri cu copertă laterală"
 }

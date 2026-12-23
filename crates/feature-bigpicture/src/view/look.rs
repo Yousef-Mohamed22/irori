@@ -376,6 +376,35 @@ impl Look {
     }
 }
 
+/// How [`super::BigPictureView::game_info`] draws a game's title block.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct InfoStyle {
+    /// Size of the title's text, in rem.
+    pub(crate) title: f32,
+    /// Height of the logo in its place, in rem; 0 for none.
+    pub(crate) logo: f32,
+    /// Lines of description; 0 for none.
+    pub(crate) lines: usize,
+    pub(crate) centered: bool,
+    /// Widest the title may be, in rem.
+    pub(crate) max_w: f32,
+}
+
+/// Normalize game logo height and max width for consistent perceived visual
+/// area across stacked crests (~1.4:1), medium wordmarks (~2.6:1), and
+/// ultra-wide banners (~5.0:1).
+pub(super) fn logo_box_size(base_h: f32, max_w: f32, aspect: Option<f32>) -> (f32, f32) {
+    let w_over_h = aspect
+        .filter(|&a| a.is_finite() && a > 0.0)
+        .map_or(2.6, |a| (1.0 / a).clamp(0.9, 6.0));
+    let target_area = base_h * (base_h * 2.5);
+    let h = (target_area / w_over_h)
+        .sqrt()
+        .clamp(base_h * 0.72, base_h * 1.38);
+    let w = max_w.min(base_h * 3.8);
+    (h, w)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -469,5 +498,19 @@ mod tests {
                 assert!(contrast(c.primary_foreground, c.primary) >= TEXT_CONTRAST - 0.01);
             }
         }
+    }
+
+    #[test]
+    fn logo_box_size_balances_compact_medium_and_wide_logos() {
+        let base_h = 5.2;
+        let (compact_h, compact_w) = logo_box_size(base_h, 40.0, Some(1.0 / 1.45));
+        let (medium_h, _) = logo_box_size(base_h, 40.0, Some(1.0 / 2.8));
+        let (wide_h, wide_w) = logo_box_size(base_h, 40.0, Some(1.0 / 5.0));
+        assert!(compact_h > medium_h && medium_h > wide_h);
+        assert!(compact_h > 6.5 && compact_h <= base_h * 1.38 + 1e-4);
+        assert!(wide_h >= base_h * 0.72 - 1e-4 && wide_h < 4.0);
+        assert!(wide_w <= base_h * 3.8 + 1e-4 && compact_w <= base_h * 3.8 + 1e-4);
+        let (_, narrow_cap) = logo_box_size(base_h, 14.0, Some(1.0 / 5.0));
+        assert_eq!(narrow_cap, 14.0);
     }
 }

@@ -3518,5 +3518,14 @@
   "settings.bp.accent.auto_badge": "Auto (Grafik)",
   "settings.bp.sound_pack.default": "Inbyggda ljud",
   "settings.bp.sound_pack.choose": "Välj mapp",
-  "settings.bp.sound_pack.clear": "Återställ"
+  "settings.bp.sound_pack.clear": "Återställ",
+  "settings.bp.looks.heading": "Snabbstilar",
+  "settings.bp.look.cinema": "Bio",
+  "settings.bp.look.cinema_desc": "Bred bakgrund, liggande rad, dynamisk accent",
+  "settings.bp.look.console": "Hero-hyllor",
+  "settings.bp.look.console_desc": "Hyllor med expanderande omslag och auto-accent",
+  "settings.bp.look.retro": "Retrolådor",
+  "settings.bp.look.retro_desc": "Originalboxar, Hearth-palett, klassiska ljud",
+  "settings.bp.look.handheld": "Kompakt lista",
+  "settings.bp.look.handheld_desc": "Snabb titellista med omslag vid sidan"
 }

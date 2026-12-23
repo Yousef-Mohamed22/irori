@@ -3518,5 +3518,14 @@
   "settings.bp.accent.auto_badge": "Auto (Artwork)",
   "settings.bp.sound_pack.default": "Ingebouwde tonen",
   "settings.bp.sound_pack.choose": "Map kiezen",
-  "settings.bp.sound_pack.clear": "Herstellen"
+  "settings.bp.sound_pack.clear": "Herstellen",
+  "settings.bp.looks.heading": "Snelle looks",
+  "settings.bp.look.cinema": "Bioscoop",
+  "settings.bp.look.cinema_desc": "Breed achtergrondbeeld, liggende strook, auto-accent",
+  "settings.bp.look.console": "Hero-planken",
+  "settings.bp.look.console_desc": "Planken met uitvouwende hoezen en auto-accent",
+  "settings.bp.look.retro": "Retro-dozen",
+  "settings.bp.look.retro_desc": "Originele doosvormen, Hearth-palet, klassieke tonen",
+  "settings.bp.look.handheld": "Compacte lijst",
+  "settings.bp.look.handheld_desc": "Snelle titellijst met hoesvoorbeeld opzij"
 }
