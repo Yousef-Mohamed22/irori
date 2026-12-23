@@ -40,6 +40,13 @@ pub struct BigPicturePrefs {
     /// `false`; never freezes online or anti-cheat games).
     #[serde(default)]
     pub pause_game_on_sleep: bool,
+    /// Optional Big Picture cover shape override (`"auto"`, `"portrait"`,
+    /// `"square"`, `"landscape"`), saved directly without cloning theme files.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cover_shape: Option<String>,
+    /// Last 5 non-empty Big Picture search queries, most recent first.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub recent_searches: Vec<String>,
 }
 
 impl Default for BigPicturePrefs {
@@ -56,11 +63,16 @@ impl Default for BigPicturePrefs {
             launch_splash: LaunchSplashLayout::Centred,
             preferred_display: None,
             pause_game_on_sleep: false,
+            cover_shape: None,
+            recent_searches: Vec::new(),
         }
     }
 }
 
 impl BigPicturePrefs {
+    /// Maximum number of recent Big Picture search queries remembered.
+    pub const MAX_RECENT_SEARCHES: usize = 5;
+
     /// [`Self::sound_volume`] as a factor, kept to 1–100 %.
     pub fn sound_gain(&self) -> f32 {
         self.sound_volume.clamp(1, 100) as f32 / 100.0
@@ -71,6 +83,28 @@ impl BigPicturePrefs {
     pub fn idle_after(&self) -> Option<std::time::Duration> {
         (self.idle_minutes > 0)
             .then(|| std::time::Duration::from_secs(u64::from(self.idle_minutes.min(1440)) * 60))
+    }
+
+    /// Remember `query` at the front of [`Self::recent_searches`], skipping
+    /// single-character queries, deduplicating case-insensitively, and capping
+    /// at [`Self::MAX_RECENT_SEARCHES`]. Returns whether the list changed.
+    pub fn record_recent_search(&mut self, query: &str) -> bool {
+        let trimmed = query.trim();
+        if trimmed.chars().count() < 2 {
+            return false;
+        }
+        if self
+            .recent_searches
+            .first()
+            .is_some_and(|first| first == trimmed)
+        {
+            return false;
+        }
+        self.recent_searches
+            .retain(|existing| !existing.eq_ignore_ascii_case(trimmed));
+        self.recent_searches.insert(0, trimmed.to_owned());
+        self.recent_searches.truncate(Self::MAX_RECENT_SEARCHES);
+        true
     }
 }
 
@@ -239,5 +273,31 @@ mod tests {
             serde_json::to_value(LaunchSplashLayout::Cinema).unwrap(),
             "cinema"
         );
+    }
+
+    #[test]
+    fn recent_searches_dedup_and_cap_at_five() {
+        let mut prefs = BigPicturePrefs::default();
+        assert!(!prefs.record_recent_search(""));
+        assert!(!prefs.record_recent_search("a"));
+        for q in ["hades", "zelda", "metroid", "mario", "chrono", "sonic"] {
+            assert!(prefs.record_recent_search(q));
+        }
+        assert_eq!(
+            prefs.recent_searches,
+            vec!["sonic", "chrono", "mario", "metroid", "zelda"]
+        );
+        // Case-insensitive dedup moves an existing term to the front.
+        assert!(prefs.record_recent_search("Mario"));
+        assert_eq!(
+            prefs.recent_searches,
+            vec!["Mario", "sonic", "chrono", "metroid", "zelda"]
+        );
+        assert!(!prefs.record_recent_search("Mario"));
+
+        let parsed: BigPicturePrefs =
+            serde_json::from_str(r#"{"coverShape":"auto","recentSearches":["elden"]}"#).unwrap();
+        assert_eq!(parsed.cover_shape.as_deref(), Some("auto"));
+        assert_eq!(parsed.recent_searches, vec!["elden"]);
     }
 }

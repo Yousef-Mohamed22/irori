@@ -247,6 +247,9 @@ pub struct AmbientMediaController {
     pub(super) collection_target: Option<(CategoryRef, PathBuf, SharedString)>,
     pub(super) game_page_audio: Option<(GameId, PathBuf, SharedString)>,
     pub(super) preview_theme_audio: Option<(GameId, PathBuf, SharedString)>,
+    /// True while dwelling between two games that both have theme music,
+    /// preventing collection/library BGM from flickering on between themes.
+    pub(super) theme_handoff_hold: bool,
     pub(in crate::ambient_media) bgm: Option<ActiveBgm>,
     pub(super) paused_pill: Option<MusicPillInfo>,
     pub(super) bgm_settle: Option<Task<()>>,
@@ -328,6 +331,7 @@ impl AmbientMediaController {
             collection_target: None,
             game_page_audio: None,
             preview_theme_audio: None,
+            theme_handoff_hold: false,
             bgm: None,
             paused_pill: None,
             bgm_settle: None,
@@ -720,29 +724,4 @@ impl Drop for TrailerActiveStop {
 }
 
 #[cfg(test)]
-mod tests {
-    use irori_core::Runner;
-
-    use super::*;
-
-    #[test]
-    fn launch_hold_stays_until_game_was_busy_and_finished_or_errored() {
-        let mut hold = LaunchHold {
-            id: GameId::new(Runner::Steam, "620"),
-            seen_busy: false,
-        };
-        // Stale statuses from a previous run do not release the hold.
-        assert!(!launch_over(&mut hold, Some(StatusKind::Done)));
-        assert!(!launch_over(&mut hold, None));
-        assert!(!launch_over(&mut hold, Some(StatusKind::Launching)));
-        assert!(hold.seen_busy);
-        assert!(!launch_over(&mut hold, Some(StatusKind::Playing)));
-        assert!(launch_over(&mut hold, Some(StatusKind::Done)));
-
-        let mut failed = LaunchHold {
-            id: GameId::new(Runner::Steam, "620"),
-            seen_busy: false,
-        };
-        assert!(launch_over(&mut failed, Some(StatusKind::Error)));
-    }
-}
+mod tests;

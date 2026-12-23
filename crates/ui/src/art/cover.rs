@@ -53,6 +53,20 @@ pub fn prefetch_cover(url: &str, box_w: u32, box_h: u32, keep_alpha: bool, cx: &
     });
 }
 
+/// Non-blocking lookup of a cover's cached `height / width` aspect ratio from
+/// the in-memory `aspects.json` index (never performs synchronous disk I/O).
+pub fn cached_aspect(url: &str, cx: &App) -> Option<f32> {
+    if url.is_empty() {
+        return None;
+    }
+    let store = cx.try_global::<super::ArtStoreHandle>()?;
+    let s = store.0.read(cx);
+    if let Some(known) = s.aspects.get(url).copied() {
+        return known;
+    }
+    s.aspects_by_digest.get(&digest(url)).copied()
+}
+
 /// Minimum physical thumbnail width needed so an image with `aspect`
 /// (`height / width`) fills a `box_w × box_h` container under `ObjectFit::Cover`
 /// without upscaling either axis, clamped to the largest supported bucket.
@@ -664,6 +678,9 @@ mod tests {
             })
         });
         assert_eq!(state, Art::Ready(thumb.into()));
+        let aspect = cx.update(|cx| cached_aspect(url, cx));
+        assert!(aspect.is_some_and(|a| (a - 1240.0 / 3840.0).abs() < 1e-4));
+        assert_eq!(cx.update(|cx| cached_aspect("", cx)), None);
     }
 
     #[gpui_kit::test]

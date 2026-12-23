@@ -141,6 +141,7 @@ pub struct EditGameDialog {
     art: [Option<String>; 6],
     preview_video: Option<String>,
     preview_audio: Option<String>,
+    hide_from_home: bool,
     video_probe: SlotProbe,
     audio_probe: SlotProbe,
     ffmpeg_status: Option<irori_services::media::FfmpegStatus>,
@@ -183,6 +184,7 @@ impl EditGameDialog {
         let has_overrides = !current.is_empty();
         let existing_game_modes = current.game_modes.clone();
         let existing_cleared_art = current.cleared_art.clone();
+        let hide_from_home = current.hide_from_home;
         let preview_video = current
             .preview_video
             .as_deref()
@@ -242,6 +244,7 @@ impl EditGameDialog {
             art,
             preview_video,
             preview_audio,
+            hide_from_home,
             video_probe: SlotProbe::default(),
             audio_probe: SlotProbe::default(),
             ffmpeg_status: None,
@@ -312,6 +315,7 @@ impl EditGameDialog {
             .map(str::trim)
             .filter(|s| !s.is_empty())
             .map(str::to_string);
+        o.hide_from_home = self.hide_from_home;
         o
     }
 
@@ -551,6 +555,7 @@ impl EditGameDialog {
         self.art = Default::default();
         self.preview_video = None;
         self.preview_audio = None;
+        self.hide_from_home = false;
         self.video_probe = SlotProbe::default();
         self.audio_probe = SlotProbe::default();
         self.existing_game_modes = None;

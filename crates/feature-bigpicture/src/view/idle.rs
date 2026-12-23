@@ -9,19 +9,24 @@
 //! but a time stamp. The dimmed screen needs no timer; the slideshow wakes
 //! every [`SLIDE`].
 
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use gpui_kit::component::v_flex;
+use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     AnyElement, Context, InteractiveElement as _, IntoElement, ObjectFit, ParentElement as _,
     Styled as _, StyledImage as _, Task, div, linear_color_stop, linear_gradient, rems,
 };
+use irori_core::GameInfo;
 use irori_core::big_picture_prefs::{BigPicturePrefs, IdleScreen};
 use irori_ui::components::art_img;
+use irori_ui::i18n::t;
 use irori_ui::models;
 
+use super::glyphs::{active_kind, glyph};
 use super::{BigPictureView, Colors, clock_text};
+use crate::gamepad::GamepadInput;
 
 /// How long each picture of the slideshow stays.
 pub(super) const SLIDE: Duration = Duration::from_secs(10);
@@ -84,9 +89,74 @@ pub(super) fn next(
     }
 }
 
+/// Wrap a slideshow index forward or backward across `len` slides.
+pub(super) fn step_slide(cur: usize, len: usize, forward: bool) -> usize {
+    if len == 0 {
+        return 0;
+    }
+    let cur = cur % len;
+    if forward {
+        (cur + 1) % len
+    } else {
+        (cur + len - 1) % len
+    }
+}
+
 impl BigPictureView {
     fn idle_prefs(cx: &gpui_kit::App) -> BigPicturePrefs {
         models(cx).settings.read(cx).app.big_picture.clone()
+    }
+
+    fn idle_slideshow_games(&self) -> Vec<Arc<GameInfo>> {
+        self.rows
+            .iter()
+            .flat_map(|row| row.games.iter())
+            .filter(|g| g.hero_art().is_some())
+            .cloned()
+            .collect()
+    }
+
+    /// Handle controller/keyboard input while the idle screen is visible.
+    /// In Slideshow mode, `Left`/`Right`/`LB`/`RB` browse slides, `Confirm`
+    /// wakes and opens the displayed game's page, and `Back`/anything else
+    /// wakes without changing selection.
+    pub(super) fn handle_idle_input(
+        &mut self,
+        input: GamepadInput,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        if !self.idle.showing {
+            return false;
+        }
+        if Self::idle_prefs(cx).idle_screen == IdleScreen::Slideshow {
+            let games = self.idle_slideshow_games();
+            match input {
+                GamepadInput::Left
+                | GamepadInput::PrevPage
+                | GamepadInput::Right
+                | GamepadInput::NextPage
+                    if !games.is_empty() =>
+                {
+                    let forward = matches!(input, GamepadInput::Right | GamepadInput::NextPage);
+                    self.idle.slide = step_slide(self.idle.slide, games.len(), forward);
+                    self.idle.last_input = Instant::now();
+                    self.schedule_idle(cx);
+                    crate::nav_sound::play(crate::nav_sound::Cue::Move, cx);
+                    cx.notify();
+                    return true;
+                }
+                GamepadInput::Confirm if !games.is_empty() => {
+                    let game = games[self.idle.slide % games.len()].clone();
+                    self.note_input(cx);
+                    crate::nav_sound::play(crate::nav_sound::Cue::Confirm, cx);
+                    self.open_page(game.id(), cx);
+                    return true;
+                }
+                _ => {}
+            }
+        }
+        self.note_input(cx);
+        true
     }
 
     /// Note input. Returns whether it woke Big Picture from the idle screen
@@ -155,12 +225,7 @@ impl BigPictureView {
         }
         let game = (Self::idle_prefs(cx).idle_screen == IdleScreen::Slideshow)
             .then(|| {
-                let games: Vec<_> = self
-                    .rows
-                    .iter()
-                    .flat_map(|row| row.games.iter())
-                    .filter(|g| g.hero_art().is_some())
-                    .collect();
+                let games = self.idle_slideshow_games();
                 (!games.is_empty()).then(|| games[self.idle.slide % games.len()].clone())
             })
             .flatten();
@@ -168,12 +233,28 @@ impl BigPictureView {
             .as_ref()
             .and_then(|g| g.hero_art())
             .and_then(|url| art_img(url, ART_WIDTH, false, cx));
+        let kind = active_kind(cx);
+        let hint_pill = |input: GamepadInput, label: gpui_kit::SharedString| {
+            h_flex()
+                .items_center()
+                .gap_1p5()
+                .px_3()
+                .py_1()
+                .rounded_full()
+                .bg(c.popover.opacity(0.74))
+                .border_1()
+                .border_color(c.border.opacity(0.45))
+                .text_sm()
+                .text_color(c.foreground.opacity(0.9))
+                .child(glyph(input, kind, c, cx))
+                .child(label)
+        };
         let caption = v_flex()
             .absolute()
             .left(rems(4.))
-            .bottom(rems(3.5))
+            .bottom(rems(3.0))
             .right(rems(4.))
-            .gap_1()
+            .gap_2()
             .child(
                 div()
                     .text_3xl()
@@ -187,6 +268,24 @@ impl BigPictureView {
                         .text_color(c.muted_foreground)
                         .truncate()
                         .child(g.title.clone()),
+                )
+                .child(
+                    h_flex()
+                        .pt_1()
+                        .gap_2p5()
+                        .items_center()
+                        .child(hint_pill(
+                            GamepadInput::Confirm,
+                            t("bigpicture.idle.hint_open"),
+                        ))
+                        .child(hint_pill(
+                            GamepadInput::NextPage,
+                            t("bigpicture.idle.hint_browse"),
+                        ))
+                        .child(hint_pill(
+                            GamepadInput::Back,
+                            t("bigpicture.idle.hint_wake"),
+                        )),
                 )
             });
         Some(
@@ -251,5 +350,14 @@ mod tests {
             Next::Stop,
             "off"
         );
+    }
+
+    #[test]
+    fn slideshow_steps_wrap_in_both_directions() {
+        assert_eq!(step_slide(0, 3, true), 1);
+        assert_eq!(step_slide(2, 3, true), 0);
+        assert_eq!(step_slide(0, 3, false), 2);
+        assert_eq!(step_slide(5, 3, false), 1);
+        assert_eq!(step_slide(0, 0, true), 0);
     }
 }

@@ -49,7 +49,7 @@ pub use cache::{
 };
 pub use color::dominant_color;
 use color::tonal_range;
-pub use cover::prefetch_cover;
+pub use cover::{cached_aspect, prefetch_cover};
 use irori_services::art_cache::encode::{resize, try_passthrough};
 pub(crate) use notify::{NOTIFICATION_FIT_SIZE, notification_thumb};
 pub use physical::{

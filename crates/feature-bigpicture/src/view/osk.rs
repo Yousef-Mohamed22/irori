@@ -20,7 +20,7 @@ use crate::gamepad::{ControllerKind, GamepadInput};
 use crate::layout::{CHIPS, Metrics};
 use crate::model::Chip;
 use crate::nav_sound::Cue;
-use crate::osk::{OskKey, OskLayer, OskOutcome, OskState};
+use crate::osk::{OskKey, OskLayer, OskLayout, OskOutcome, OskState};
 
 /// Which input owns the currently open virtual keyboard.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -53,6 +53,7 @@ fn format_match_count(count: usize) -> SharedString {
 
 fn osk_key_spec(
     key: OskKey,
+    layout: OskLayout,
     layer: OskLayer,
     matches: Option<usize>,
     kind: Option<ControllerKind>,
@@ -66,6 +67,7 @@ fn osk_key_spec(
     let g = |inp| kind.map(|k| k.glyph(inp));
     let w = |cw, fw| Some(if compact { cw } else { fw });
     match key {
+        OskKey::Char(".") => (SharedString::new_static("."), None, None, w(3.4, 4.0)),
         OskKey::Char(ch) => {
             let s = if layer == OskLayer::Alpha {
                 SharedString::from(ch.to_lowercase())
@@ -95,6 +97,12 @@ fn osk_key_spec(
         OskKey::Enter => (t("bigpicture.osk.enter"), None, None, w(5.0, 6.2)),
         OskKey::Escape => (t("bigpicture.osk.esc"), None, None, w(5.0, 6.2)),
         OskKey::Clear => (t("bigpicture.osk.clear"), None, None, w(4.8, 5.8)),
+        OskKey::CycleLayout => (
+            SharedString::new_static(layout.label()),
+            None,
+            None,
+            w(5.4, 6.6),
+        ),
         OskKey::ToggleLayer => (
             t(match layer {
                 OskLayer::Alpha | OskLayer::Upper => "bigpicture.osk.symbols",
@@ -201,7 +209,7 @@ impl BigPictureView {
     /// Open the virtual keyboard for controller search on the Library tab.
     pub(super) fn open_osk(&mut self, cx: &mut Context<Self>) {
         self.library.searching = false;
-        self.library.osk = Some(OskState::default());
+        self.library.osk = Some(OskState::for_locale());
         self.emit_cue(Cue::KeyboardOpen, cx);
         cx.notify();
     }
@@ -216,11 +224,20 @@ impl BigPictureView {
             *slot = None;
         }
         match target {
-            OskTarget::Home if self.home_search.query.is_empty() => {
-                self.home_search.row_id = None;
-                self.home_search.games.clear();
+            OskTarget::Home => {
+                let q = self.home_search.query.clone();
+                if q.is_empty() {
+                    self.home_search.row_id = None;
+                    self.home_search.games.clear();
+                } else {
+                    self.record_recent_search(&q, cx);
+                }
             }
             OskTarget::Library => {
+                let q = self.library.filter.query.clone();
+                if !q.is_empty() {
+                    self.record_recent_search(&q, cx);
+                }
                 self.library.focus = if self.library.games.is_empty() {
                     LibraryFocus::Chips(Chip::ALL.len().saturating_sub(1))
                 } else {
@@ -273,7 +290,96 @@ impl BigPictureView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if self.handle_osk_recent_input(input, window, cx) {
+            return;
+        }
         self.run_osk_action(|osk, q| osk.handle_input(input, q), window, cx);
+    }
+
+    fn handle_osk_recent_input(
+        &mut self,
+        input: GamepadInput,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let Some((target, mut osk)) = self.active_osk() else {
+            return false;
+        };
+        if !matches!(target, OskTarget::Home | OskTarget::Library) {
+            return false;
+        }
+        let empty = self.osk_query(target, cx).is_empty();
+        let recents = irori_ui::models(cx)
+            .settings
+            .read(cx)
+            .app
+            .big_picture
+            .recent_searches
+            .clone();
+        if !empty || recents.is_empty() {
+            if osk.recent_ix.is_some() {
+                osk.recent_ix = None;
+                if let Some(slot) = self.osk_slot_mut(target) {
+                    *slot = Some(osk);
+                }
+            }
+            return false;
+        }
+        let total = recents.len() + 1;
+        if let Some(rix) = osk.recent_ix {
+            let rix = rix.min(total - 1);
+            match input {
+                GamepadInput::Left => {
+                    osk.recent_ix = Some(rix.saturating_sub(1));
+                    self.emit_cue(Cue::Move, cx);
+                }
+                GamepadInput::Right => {
+                    osk.recent_ix = Some((rix + 1).min(total - 1));
+                    self.emit_cue(Cue::Move, cx);
+                }
+                GamepadInput::Down => {
+                    osk.recent_ix = None;
+                    self.emit_cue(Cue::Move, cx);
+                }
+                GamepadInput::Up | GamepadInput::Back => {
+                    self.emit_cue(Cue::MenuClose, cx);
+                    self.close_osk(cx);
+                    return true;
+                }
+                GamepadInput::Confirm | GamepadInput::Alt => {
+                    if let Some(term) = recents.get(rix).cloned() {
+                        self.apply_recent_search_term(target == OskTarget::Home, term, window, cx);
+                        self.emit_cue(Cue::Confirm, cx);
+                        self.close_osk(cx);
+                    } else {
+                        self.clear_recent_searches(cx);
+                        osk.recent_ix = None;
+                        self.emit_cue(Cue::Toggle, cx);
+                        if let Some(slot) = self.osk_slot_mut(target) {
+                            *slot = Some(osk);
+                        }
+                        cx.notify();
+                    }
+                    return true;
+                }
+                _ => return true,
+            }
+            if let Some(slot) = self.osk_slot_mut(target) {
+                *slot = Some(osk);
+            }
+            cx.notify();
+            return true;
+        }
+        if input == GamepadInput::Up && osk.row == 0 {
+            osk.recent_ix = Some(0);
+            if let Some(slot) = self.osk_slot_mut(target) {
+                *slot = Some(osk);
+            }
+            self.emit_cue(Cue::Move, cx);
+            cx.notify();
+            return true;
+        }
+        false
     }
 
     fn osk_query(&self, target: OskTarget, cx: &Context<Self>) -> String {
@@ -402,89 +508,15 @@ impl BigPictureView {
         }
     }
 
-    pub(super) fn render_osk(
-        &self,
+    fn render_osk_header(
+        target: OskTarget,
+        layer: OskLayer,
+        query: String,
+        placeholder: SharedString,
+        matches: Option<usize>,
         c: Colors,
-        m: Metrics,
-        cx: &mut Context<Self>,
-    ) -> Option<AnyElement> {
-        let (target, osk) = self.active_osk()?;
-        let query = self.osk_query(target, cx);
-        let (matches, placeholder) = self.osk_matches_and_placeholder(target, cx);
-        let key_h = if m.compact { 2.45 } else { 2.9 };
-        let kind = super::glyphs::active_kind(cx);
-        let row_els = osk.rows().iter().enumerate().map(|(ri, row)| {
-            h_flex()
-                .w_full()
-                .gap(rems(0.42))
-                .children(row.iter().enumerate().map(|(ci, &key)| {
-                    let focused = ri == osk.row && ci == osk.col;
-                    let is_char = matches!(key, OskKey::Char(_));
-                    let shift_on = key == OskKey::Shift && osk.layer == OskLayer::Upper;
-                    let (label, icon, shortcut, fixed_w) =
-                        osk_key_spec(key, osk.layer, matches, kind, m.compact);
-                    let aria = if label.is_empty() {
-                        t("bigpicture.osk.backspace")
-                    } else {
-                        label.clone()
-                    };
-                    let (bg, border, fg, hover_bg) = osk_key_colors(key, focused, shift_on, c);
-                    let (badge_bg, badge_fg) = if focused {
-                        (
-                            c.primary_foreground.opacity(0.18),
-                            c.primary_foreground.opacity(0.92),
-                        )
-                    } else {
-                        (c.foreground.opacity(0.10), c.muted_foreground.opacity(0.92))
-                    };
-                    bp_h_box(0.55, bg, border)
-                        .id(SharedString::from(format!("bp-osk-{ri}-{ci}")))
-                        .role(Role::Button)
-                        .aria_label(aria)
-                        .aria_selected(focused)
-                        .when(focused, |d| d.aria_active_descendant().shadow_md())
-                        .map(|d| match fixed_w {
-                            Some(w) => d.flex_shrink_0().w(rems(w)),
-                            None => d.flex_1().min_w_0(),
-                        })
-                        .h(rems(key_h))
-                        .px_2()
-                        .gap_1p5()
-                        .justify_center()
-                        .border_b_2()
-                        .cursor_pointer()
-                        .font_semibold()
-                        .map(|d| if is_char { d.text_lg() } else { d.text_sm() })
-                        .text_color(fg)
-                        .when_some(hover_bg, |d, hbg| d.hover(move |s| s.bg(hbg)))
-                        .when_some(icon, |d, ic| d.child(Icon::new(ic).small()))
-                        .when(!label.is_empty(), |d| d.child(label))
-                        .when_some(shortcut, |d, glyph| {
-                            d.child(
-                                bp_tag(SharedString::new_static(glyph), badge_bg, badge_fg)
-                                    .px_1p5()
-                                    .rounded(rems(0.3))
-                                    .font_bold(),
-                            )
-                        })
-                        .on_click(cx.listener(move |this, _, window, cx| {
-                            let ran = this.run_osk_action(
-                                |osk, q| {
-                                    osk.row = ri;
-                                    osk.col = ci;
-                                    osk.activate_key(key, q)
-                                },
-                                window,
-                                cx,
-                            );
-                            if ran {
-                                this.focus.focus(window, cx);
-                            }
-                        }))
-                }))
-        });
-
-        let layer_tag = match osk.layer {
+    ) -> gpui_kit::Div {
+        let layer_tag = match layer {
             OskLayer::Alpha => "abc",
             OskLayer::Upper => "ABC",
             OskLayer::Symbols => "123",
@@ -496,18 +528,12 @@ impl BigPictureView {
         } else {
             (c.primary.opacity(0.65), c.primary)
         };
-        let is_filename = target == OskTarget::FilePickerSaveName;
-        let header_icon = if is_filename {
+        let header_icon = if target == OskTarget::FilePickerSaveName {
             IconName::Pencil
         } else {
             IconName::Search
         };
-        let deck_aria = if is_filename {
-            t("bigpicture.picker.filename_placeholder")
-        } else {
-            t("bigpicture.chip.search")
-        };
-        let header = h_flex()
+        h_flex()
             .w_full()
             .gap_2p5()
             .items_center()
@@ -567,8 +593,109 @@ impl BigPictureView {
                         .text_color(c.foreground.opacity(0.88))
                         .child(label),
                 )
-            });
+            })
+    }
 
+    pub(super) fn render_osk(
+        &self,
+        c: Colors,
+        m: Metrics,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
+        let (target, osk) = self.active_osk()?;
+        let query = self.osk_query(target, cx);
+        let empty = query.is_empty();
+        let (matches, placeholder) = self.osk_matches_and_placeholder(target, cx);
+        let key_h = if m.compact { 2.45 } else { 2.9 };
+        let kind = super::glyphs::active_kind(cx);
+        let row_els: Vec<_> = osk
+            .rows()
+            .iter()
+            .enumerate()
+            .map(|(ri, row)| {
+                h_flex()
+                    .w_full()
+                    .gap(rems(0.42))
+                    .children(row.iter().enumerate().map(|(ci, &key)| {
+                        let focused = osk.recent_ix.is_none() && ri == osk.row && ci == osk.col;
+                        let is_char = matches!(key, OskKey::Char(_));
+                        let shift_on = key == OskKey::Shift && osk.layer == OskLayer::Upper;
+                        let (label, icon, shortcut, fixed_w) =
+                            osk_key_spec(key, osk.layout, osk.layer, matches, kind, m.compact);
+                        let aria = if label.is_empty() {
+                            t("bigpicture.osk.backspace")
+                        } else {
+                            label.clone()
+                        };
+                        let (bg, border, fg, hover_bg) = osk_key_colors(key, focused, shift_on, c);
+                        let (badge_bg, badge_fg) = if focused {
+                            (
+                                c.primary_foreground.opacity(0.18),
+                                c.primary_foreground.opacity(0.92),
+                            )
+                        } else {
+                            (c.foreground.opacity(0.10), c.muted_foreground.opacity(0.92))
+                        };
+                        bp_h_box(0.55, bg, border)
+                            .id(SharedString::from(format!("bp-osk-{ri}-{ci}")))
+                            .role(Role::Button)
+                            .aria_label(aria)
+                            .aria_selected(focused)
+                            .when(focused, |d| d.aria_active_descendant().shadow_md())
+                            .map(|d| match fixed_w {
+                                Some(w) => d.flex_shrink_0().w(rems(w)),
+                                None => d.flex_1().min_w_0(),
+                            })
+                            .h(rems(key_h))
+                            .px_2()
+                            .gap_1p5()
+                            .justify_center()
+                            .border_b_2()
+                            .cursor_pointer()
+                            .font_semibold()
+                            .map(|d| if is_char { d.text_lg() } else { d.text_sm() })
+                            .text_color(fg)
+                            .when_some(hover_bg, |d, hbg| d.hover(move |s| s.bg(hbg)))
+                            .when_some(icon, |d, ic| d.child(Icon::new(ic).small()))
+                            .when(!label.is_empty(), |d| d.child(label))
+                            .when_some(shortcut, |d, glyph| {
+                                d.child(
+                                    bp_tag(SharedString::new_static(glyph), badge_bg, badge_fg)
+                                        .px_1p5()
+                                        .rounded(rems(0.3))
+                                        .font_bold(),
+                                )
+                            })
+                            .on_click(cx.listener(move |this, _, window, cx| {
+                                let ran = this.run_osk_action(
+                                    |osk, q| {
+                                        osk.row = ri;
+                                        osk.col = ci;
+                                        osk.activate_key(key, q)
+                                    },
+                                    window,
+                                    cx,
+                                );
+                                if ran {
+                                    this.focus.focus(window, cx);
+                                }
+                            }))
+                    }))
+            })
+            .collect();
+
+        let deck_aria = if target == OskTarget::FilePickerSaveName {
+            t("bigpicture.picker.filename_placeholder")
+        } else {
+            t("bigpicture.chip.search")
+        };
+        let header = Self::render_osk_header(target, osk.layer, query, placeholder, matches, c);
+
+        let recent_strip = if empty && matches!(target, OskTarget::Home | OskTarget::Library) {
+            self.render_recent_search_chips(target == OskTarget::Home, osk.recent_ix, c, cx)
+        } else {
+            None
+        };
         let deck = bp_v_box(1.05, c.popover.opacity(0.92), c.foreground.opacity(0.14))
             .id("bp-osk")
             .role(Role::Dialog)
@@ -579,6 +706,7 @@ impl BigPictureView {
             .gap(rems(0.75))
             .shadow_2xl()
             .child(header)
+            .when_some(recent_strip, |d, strip| d.child(strip))
             .child(v_flex().w_full().gap(rems(0.42)).children(row_els));
 
         Some(
@@ -601,6 +729,12 @@ impl BigPictureView {
         m: Metrics,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        let recents = self
+            .home_search
+            .query
+            .is_empty()
+            .then(|| self.render_recent_search_chips(true, None, c, cx))
+            .flatten();
         h_flex()
             .id("bp-home-search")
             .key_context(crate::SEARCH_CONTEXT)
@@ -643,6 +777,9 @@ impl BigPictureView {
                 .py_1()
                 .text_sm(),
             )
+            .when_some(recents, |d, chips| {
+                d.child(div().flex_1().min_w_0().overflow_hidden().child(chips))
+            })
             .into_any_element()
     }
 }
