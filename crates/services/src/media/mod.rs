@@ -8,6 +8,7 @@ pub mod ffmpeg_download;
 pub mod music_pcm;
 pub mod posters;
 pub mod preview;
+pub mod sound_pack;
 pub(crate) mod steam;
 pub mod trailer;
 pub mod win_audio;
@@ -19,6 +20,7 @@ use irori_core::process::CancellationToken;
 use crate::Backend;
 pub use music_pcm::{AudioControl, MusicEvent, MusicStream};
 pub use preview::{LocalMedia, LocalMediaEvent, LocalMediaRequest, LocalMediaStop, MediaProbe};
+pub use sound_pack::resolve_sound_pack_cue;
 pub use trailer::{Frame, Trailer, TrailerEvent, TrailerRequest, TrailerStop};
 pub use ytdlp::{ResolvedStream, YtDlpError};
 

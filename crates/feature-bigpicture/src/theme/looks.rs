@@ -1,0 +1,121 @@
+//! 1-click neutral Big Picture Looks: curated combinations of layout, cover
+//! shape, color scheme, dynamic artwork accent, cover expansion, and UI sound
+//! style that apply cleanly without touching user wallpapers or ambient music.
+
+use gpui_kit::{Hsla, SharedString};
+use irori_core::big_picture_prefs::NavSounds;
+use irori_ui::i18n::t;
+
+use crate::layout::HomeLayout;
+use crate::theme::{CoverShape, Rgb};
+
+/// A curated 1-click Appearance preset.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct LookPreset {
+    pub(crate) id: &'static str,
+    pub(crate) label_key: &'static str,
+    pub(crate) desc_key: &'static str,
+    pub(crate) layout: HomeLayout,
+    pub(crate) cover_shape: CoverShape,
+    pub(crate) theme_id: &'static str,
+    pub(crate) auto_accent: bool,
+    pub(crate) expand_focused_cover: bool,
+    pub(crate) nav_sounds: NavSounds,
+    pub(crate) preview_tint: Option<Rgb>,
+    pub(crate) preview_accent: Option<Rgb>,
+}
+
+impl LookPreset {
+    pub(crate) const ALL: [Self; 4] = [
+        Self {
+            id: "cinema",
+            label_key: "bigpicture.look.cinema",
+            desc_key: "bigpicture.look.cinema_desc",
+            layout: HomeLayout::Cinema,
+            cover_shape: CoverShape::Landscape,
+            theme_id: "noir",
+            auto_accent: true,
+            expand_focused_cover: false,
+            nav_sounds: NavSounds::Soft,
+            preview_tint: Some(Rgb([0x0a, 0x0b, 0x10])),
+            preview_accent: Some(Rgb([0xff, 0x7b, 0x3b])),
+        },
+        Self {
+            id: "console",
+            label_key: "bigpicture.look.console",
+            desc_key: "bigpicture.look.console_desc",
+            layout: HomeLayout::Shelves,
+            cover_shape: CoverShape::Portrait,
+            theme_id: "irori",
+            auto_accent: true,
+            expand_focused_cover: true,
+            nav_sounds: NavSounds::Soft,
+            preview_tint: None,
+            preview_accent: Some(Rgb([0x63, 0x9b, 0xff])),
+        },
+        Self {
+            id: "retro",
+            label_key: "bigpicture.look.retro",
+            desc_key: "bigpicture.look.retro_desc",
+            layout: HomeLayout::Shelves,
+            cover_shape: CoverShape::Auto,
+            theme_id: "hearth",
+            auto_accent: false,
+            expand_focused_cover: false,
+            nav_sounds: NavSounds::Classic,
+            preview_tint: Some(Rgb([0x16, 0x11, 0x0e])),
+            preview_accent: Some(Rgb([0xe6, 0x93, 0x45])),
+        },
+        Self {
+            id: "handheld",
+            label_key: "bigpicture.look.handheld",
+            desc_key: "bigpicture.look.handheld_desc",
+            layout: HomeLayout::Compact,
+            cover_shape: CoverShape::Portrait,
+            theme_id: "glacier",
+            auto_accent: false,
+            expand_focused_cover: false,
+            nav_sounds: NavSounds::Soft,
+            preview_tint: Some(Rgb([0x0d, 0x15, 0x1d])),
+            preview_accent: Some(Rgb([0x5a, 0xc8, 0xfa])),
+        },
+    ];
+
+    pub(crate) fn label(self) -> SharedString {
+        t(self.label_key)
+    }
+
+    pub(crate) fn description(self) -> SharedString {
+        t(self.desc_key)
+    }
+
+    pub(crate) fn tint_hsla(self) -> Option<Hsla> {
+        self.preview_tint.map(Rgb::hsla)
+    }
+
+    pub(crate) fn accent_hsla(self) -> Option<Hsla> {
+        self.preview_accent.map(Rgb::hsla)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::theme::gallery;
+
+    #[test]
+    fn every_look_preset_references_valid_builtin_theme_and_visible_layout() {
+        for preset in LookPreset::ALL {
+            assert!(
+                gallery::get(preset.theme_id).is_some(),
+                "missing builtin theme {}",
+                preset.theme_id
+            );
+            assert!(
+                HomeLayout::VISIBLE.contains(&preset.layout),
+                "layout {:?} not visible",
+                preset.layout
+            );
+        }
+    }
+}

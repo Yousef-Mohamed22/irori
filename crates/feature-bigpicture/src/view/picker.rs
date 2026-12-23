@@ -25,6 +25,7 @@ mod modals;
 mod options;
 mod perf_choice;
 mod render;
+mod visual;
 
 pub(crate) use perf_choice::PerfChoiceRow;
 

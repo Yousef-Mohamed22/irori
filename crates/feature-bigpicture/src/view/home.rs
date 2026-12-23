@@ -584,6 +584,7 @@ impl BigPictureView {
                         scale: FOCUS_SCALE,
                         shape,
                         ratio_override,
+                        expand_wide: self.shelves_expand_wide(),
                         gap: TILE_GAP,
                         focused: games_focused
                             && focused == Some((row_ix, ix))

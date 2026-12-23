@@ -15,6 +15,7 @@ mod loaders;
 mod mutations;
 mod panels;
 mod render;
+mod render_bp_appearance;
 mod render_controls;
 mod render_custom;
 mod render_pairs;

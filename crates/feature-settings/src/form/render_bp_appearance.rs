@@ -1,0 +1,345 @@
+//! Ludic visual Big Picture appearance controls for Desktop
+//! `Settings -> App -> Big Picture`, sharing pure-GPUI preview cards from
+//! `irori_ui::components::bp_layout_preview`.
+
+use gpui_kit::assets::IconName;
+use gpui_kit::component::{StyledExt as _, h_flex};
+use gpui_kit::prelude::FluentBuilder as _;
+use gpui_kit::{
+    AnyElement, Context, Hsla, IntoElement, ParentElement as _, PathPromptOptions, Rgba,
+    StatefulInteractiveElement as _, Styled as _, Window, div,
+};
+use irori_ui::components::{
+    CapsuleBtn, Pill, PillTone, bp_accent_swatch, bp_cover_shape_card, bp_layout_card,
+    bp_theme_card,
+};
+use irori_ui::i18n::t;
+use irori_ui::models;
+use serde_json::Value;
+
+use super::SettingsForm;
+use crate::launch_programs::CapsuleBtnExt as _;
+
+pub(super) fn custom_kind_is_stacked(kind: crate::registry::CustomKind) -> bool {
+    use crate::registry::CustomKind as K;
+    matches!(
+        kind,
+        K::EnvVars
+            | K::DllOverrides
+            | K::Wrappers
+            | K::GogSaves
+            | K::ThemeName
+            | K::AccentColor
+            | K::DownloadSpeed
+            | K::PrefixProfile
+            | K::BigPictureLayout
+            | K::BigPictureCoverShape
+            | K::BigPictureTheme
+            | K::BigPictureAccent
+    )
+}
+
+const BP_LAYOUTS: &[(&str, &str)] = &[
+    ("cinema", "settings.bp.layout.cinema"),
+    ("shelves", "settings.bp.layout.shelves"),
+    ("wall", "settings.bp.layout.wall"),
+    ("compact", "settings.bp.layout.compact"),
+];
+
+const BP_COVER_SHAPES: &[(&str, &str)] = &[
+    ("auto", "settings.bp.cover_shape.auto"),
+    ("portrait", "settings.bp.cover_shape.portrait"),
+    ("square", "settings.bp.cover_shape.square"),
+    ("landscape", "settings.bp.cover_shape.landscape"),
+];
+
+struct ThemeCardSpec {
+    id: &'static str,
+    label_key: &'static str,
+    bg: Option<[u8; 3]>,
+    surface: Option<[u8; 3]>,
+    accent: Option<[u8; 3]>,
+}
+
+const BP_THEMES: &[ThemeCardSpec] = &[
+    ThemeCardSpec {
+        id: "",
+        label_key: "settings.bp.theme.follow_app",
+        bg: None,
+        surface: None,
+        accent: None,
+    },
+    ThemeCardSpec {
+        id: "builtin:noir",
+        label_key: "settings.bp.theme.noir",
+        bg: Some([0x0a, 0x0b, 0x0e]),
+        surface: Some([0x14, 0x16, 0x1c]),
+        accent: Some([0xe5, 0xe7, 0xeb]),
+    },
+    ThemeCardSpec {
+        id: "builtin:hearth",
+        label_key: "settings.bp.theme.hearth",
+        bg: Some([0x17, 0x11, 0x0d]),
+        surface: Some([0x24, 0x1b, 0x14]),
+        accent: Some([0xe6, 0x93, 0x45]),
+    },
+    ThemeCardSpec {
+        id: "builtin:glacier",
+        label_key: "settings.bp.theme.glacier",
+        bg: Some([0x0d, 0x15, 0x1e]),
+        surface: Some([0x16, 0x22, 0x30]),
+        accent: Some([0x5a, 0xc8, 0xfa]),
+    },
+];
+
+fn rgb_hsla([r, g, b]: [u8; 3]) -> Hsla {
+    Rgba {
+        r: f32::from(r) / 255.0,
+        g: f32::from(g) / 255.0,
+        b: f32::from(b) / 255.0,
+        a: 1.0,
+    }
+    .into()
+}
+
+fn accent_hue_hex(ix: usize) -> (String, Hsla) {
+    let h = ((ix as f32 * 30.0 + 10.0) % 360.0) / 360.0;
+    let rgba = Hsla {
+        h,
+        s: 0.85,
+        l: 0.60,
+        a: 1.0,
+    }
+    .to_rgb();
+    let r = (rgba.r.clamp(0.0, 1.0) * 255.0).round() as u8;
+    let g = (rgba.g.clamp(0.0, 1.0) * 255.0).round() as u8;
+    let b = (rgba.b.clamp(0.0, 1.0) * 255.0).round() as u8;
+    (format!("#{r:02x}{g:02x}{b:02x}"), rgba.into())
+}
+
+impl SettingsForm {
+    pub(super) fn render_bp_layout_cards(
+        &self,
+        path: &'static str,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let raw = self.string_value(path);
+        let current = if raw.trim().is_empty() {
+            "cinema"
+        } else {
+            raw.trim()
+        };
+        h_flex()
+            .w_full()
+            .gap_2()
+            .flex_wrap()
+            .children(BP_LAYOUTS.iter().enumerate().map(|(ix, &(id, label_key))| {
+                bp_layout_card(
+                    ("settings-bp-layout", ix),
+                    id,
+                    t(label_key),
+                    current.eq_ignore_ascii_case(id)
+                        || (id.is_empty() && current.eq_ignore_ascii_case("builtin:irori")),
+                    false,
+                    cx,
+                )
+                .on_click(cx.listener(move |this, _, window, cx| {
+                    this.write(path, Value::String(id.to_owned()), window, cx);
+                }))
+            }))
+            .into_any_element()
+    }
+
+    pub(super) fn render_bp_cover_shape_cards(
+        &self,
+        path: &'static str,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let raw = self.string_value(path);
+        let current = if raw.trim().is_empty() {
+            "portrait"
+        } else {
+            raw.trim()
+        };
+        h_flex()
+            .w_full()
+            .gap_2()
+            .flex_wrap()
+            .children(
+                BP_COVER_SHAPES
+                    .iter()
+                    .enumerate()
+                    .map(|(ix, &(id, label_key))| {
+                        bp_cover_shape_card(
+                            ("settings-bp-shape", ix),
+                            id,
+                            t(label_key),
+                            current.eq_ignore_ascii_case(id)
+                                || (id.is_empty() && current.eq_ignore_ascii_case("builtin:irori")),
+                            false,
+                            cx,
+                        )
+                        .on_click(cx.listener(
+                            move |this, _, window, cx| {
+                                this.write(path, Value::String(id.to_owned()), window, cx);
+                            },
+                        ))
+                    }),
+            )
+            .into_any_element()
+    }
+
+    pub(super) fn render_bp_theme_cards(
+        &self,
+        path: &'static str,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let raw = self.string_value(path);
+        let current = raw.trim();
+        h_flex()
+            .w_full()
+            .gap_2()
+            .flex_wrap()
+            .children(BP_THEMES.iter().enumerate().map(|(ix, spec)| {
+                let id = spec.id;
+                bp_theme_card(
+                    ("settings-bp-theme", ix),
+                    t(spec.label_key),
+                    spec.bg.map(rgb_hsla),
+                    spec.surface.map(rgb_hsla),
+                    spec.accent.map(rgb_hsla),
+                    current.eq_ignore_ascii_case(id)
+                        || (id.is_empty() && current.eq_ignore_ascii_case("builtin:irori")),
+                    cx,
+                )
+                .on_click(cx.listener(move |this, _, window, cx| {
+                    this.write(path, Value::String(id.to_owned()), window, cx);
+                }))
+            }))
+            .into_any_element()
+    }
+
+    pub(super) fn render_bp_accent_swatches(
+        &self,
+        path: &'static str,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let auto_accent = models(cx).settings.read(cx).app.big_picture.auto_accent;
+        let current_hex = self.string_value(path).trim().to_ascii_lowercase();
+        let mut items: Vec<AnyElement> = Vec::with_capacity(14);
+        items.push(
+            bp_accent_swatch("settings-bp-accent-auto", None, true, auto_accent, cx)
+                .on_click(cx.listener(move |this, _, window, cx| {
+                    this.write("iroriBigPicture.autoAccent", Value::Bool(true), window, cx);
+                    this.write(path, Value::String(String::new()), window, cx);
+                }))
+                .into_any_element(),
+        );
+        items.push(
+            bp_accent_swatch(
+                "settings-bp-accent-default",
+                None,
+                false,
+                !auto_accent && current_hex.is_empty(),
+                cx,
+            )
+            .on_click(cx.listener(move |this, _, window, cx| {
+                this.write("iroriBigPicture.autoAccent", Value::Bool(false), window, cx);
+                this.write(path, Value::String(String::new()), window, cx);
+            }))
+            .into_any_element(),
+        );
+        for ix in 0..12 {
+            let (hex, col) = accent_hue_hex(ix);
+            let selected = !auto_accent && current_hex == hex;
+            let hex_click = hex.clone();
+            items.push(
+                bp_accent_swatch(
+                    ("settings-bp-accent-hue", ix),
+                    Some(col),
+                    false,
+                    selected,
+                    cx,
+                )
+                .on_click(cx.listener(move |this, _, window, cx| {
+                    this.write("iroriBigPicture.autoAccent", Value::Bool(false), window, cx);
+                    this.write(path, Value::String(hex_click.clone()), window, cx);
+                }))
+                .into_any_element(),
+            );
+        }
+        h_flex()
+            .w_full()
+            .gap_2()
+            .items_center()
+            .flex_wrap()
+            .children(items)
+            .when(auto_accent, |d| {
+                d.child(Pill::tonal(
+                    t("settings.bp.accent.auto_badge"),
+                    PillTone::Info,
+                ))
+            })
+            .into_any_element()
+    }
+
+    pub(super) fn render_bp_sound_pack(
+        &self,
+        path: &'static str,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let current = self.string_value(path).trim().to_owned();
+        let has_pack = !current.is_empty();
+        let label = if has_pack {
+            irori_ui::ambient_media::display_name(std::path::Path::new(&current))
+        } else {
+            t("settings.bp.sound_pack.default")
+        };
+        let browse = CapsuleBtn::outline(
+            "settings-bp-sound-pack-browse",
+            t("settings.bp.sound_pack.choose"),
+        )
+        .btn_icon(IconName::FolderOpen)
+        .on_press(cx.listener(move |_this, _, window, cx| {
+            let rx = cx.prompt_for_paths(PathPromptOptions {
+                files: false,
+                directories: true,
+                multiple: false,
+                prompt: Some(t("settings.bp.sound_pack.choose")),
+            });
+            cx.spawn_in(window, async move |this, cx| {
+                let Ok(Ok(Some(paths))) = rx.await else {
+                    return;
+                };
+                let Some(dir) = paths.into_iter().next() else {
+                    return;
+                };
+                let val = dir.to_string_lossy().into_owned();
+                this.update_in(cx, |this, window, cx| {
+                    this.write(path, Value::String(val), window, cx);
+                })
+                .ok();
+            })
+            .detach();
+        }));
+        let clear = has_pack.then(|| {
+            CapsuleBtn::ghost(
+                "settings-bp-sound-pack-clear",
+                t("settings.bp.sound_pack.clear"),
+            )
+            .btn_icon(IconName::X)
+            .on_press(cx.listener(move |this, _, window, cx| {
+                this.write(path, Value::Null, window, cx);
+            }))
+        });
+        h_flex()
+            .gap_2()
+            .items_center()
+            .flex_wrap()
+            .child(div().text_xs().font_semibold().child(label))
+            .child(browse)
+            .children(clear)
+            .into_any_element()
+    }
+}

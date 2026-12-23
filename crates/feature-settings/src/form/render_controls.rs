@@ -16,7 +16,7 @@ use irori_ui::components::CapsuleBtnVariant;
 use irori_ui::i18n::t;
 use serde_json::Value;
 
-use crate::registry::{ActionKind, CustomKind, FieldKind, FieldSpec, TextKind};
+use crate::registry::{ActionKind, FieldKind, FieldSpec, TextKind};
 use crate::widgets::{
     RowState, SegmentedOption, capsule_choice, capsule_input_shell, neutral_pill_tag,
     segmented_choice, semantic_pill_tag,
@@ -393,17 +393,7 @@ impl SettingsForm {
             FieldKind::Custom(kind) => {
                 let mut fallback = RowState::default();
                 let row = row.unwrap_or(&mut fallback);
-                if matches!(
-                    kind,
-                    CustomKind::EnvVars
-                        | CustomKind::DllOverrides
-                        | CustomKind::Wrappers
-                        | CustomKind::GogSaves
-                        | CustomKind::ThemeName
-                        | CustomKind::AccentColor
-                        | CustomKind::DownloadSpeed
-                        | CustomKind::PrefixProfile
-                ) {
+                if super::render_bp_appearance::custom_kind_is_stacked(kind) {
                     row.stacked = true;
                 }
                 self.render_custom(spec, kind, row, window, cx)

@@ -76,6 +76,8 @@ pub(crate) enum FilePickerTarget {
     CollectionMusic(irori_services::CategoryRef),
     /// Pick a single audio file or folder for library-wide music.
     LibraryMusic,
+    /// Pick a local folder containing custom UI sound pack `.wav` files.
+    SoundPack,
 }
 
 impl FilePickerTarget {
@@ -590,7 +592,8 @@ impl BigPictureView {
             target @ (FilePickerTarget::PreviewVideo(_)
             | FilePickerTarget::ThemeMusic(_)
             | FilePickerTarget::CollectionMusic(_)
-            | FilePickerTarget::LibraryMusic) => {
+            | FilePickerTarget::LibraryMusic
+            | FilePickerTarget::SoundPack) => {
                 self.finish_media_picker_target(chosen, target, cx);
             }
         }

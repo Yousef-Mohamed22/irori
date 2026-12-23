@@ -65,11 +65,16 @@ pub(in crate::view) fn apply_appearance_overrides(
 /// A row in the Appearance editor sheet.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum EditorRow {
+    Looks,
     Layout,
+    CoverShape,
     Theme,
     Accent,
+    AutoAccent,
+    ExpandCover,
     Backdrop,
     HomeShelves,
+    SoundPack,
     Reset,
     Delete,
 }
@@ -78,17 +83,26 @@ impl EditorRow {
     pub(super) fn id(self) -> SharedString {
         match self {
             EditorRow::HomeShelves => "bp-editor-home-shelves".into(),
+            EditorRow::CoverShape => "bp-editor-cover-shape".into(),
+            EditorRow::AutoAccent => "bp-editor-auto-accent".into(),
+            EditorRow::ExpandCover => "bp-editor-expand-cover".into(),
+            EditorRow::SoundPack => "bp-editor-sound-pack".into(),
             other => format!("bp-editor-{other:?}").to_lowercase().into(),
         }
     }
 
     pub(in crate::view) fn label(self) -> SharedString {
         t(match self {
+            EditorRow::Looks => "bigpicture.editor.looks",
             EditorRow::Layout => "bigpicture.editor.layout",
+            EditorRow::CoverShape => "bigpicture.editor.cover_shape",
             EditorRow::Theme => "bigpicture.editor.colour_scheme",
             EditorRow::Accent => "bigpicture.editor.accent",
+            EditorRow::AutoAccent => "bigpicture.editor.auto_accent",
+            EditorRow::ExpandCover => "bigpicture.editor.expand_cover",
             EditorRow::Backdrop => "bigpicture.editor.backdrop",
             EditorRow::HomeShelves => "bigpicture.editor.home_shelves",
+            EditorRow::SoundPack => "bigpicture.editor.sound_pack",
             EditorRow::Reset => "bigpicture.editor.reset_defaults",
             EditorRow::Delete => "bigpicture.editor.delete",
         })
@@ -96,16 +110,34 @@ impl EditorRow {
 
     /// Whether activating this row opens the centered selector picker modal.
     pub(super) fn is_picker(self) -> bool {
-        !matches!(self, EditorRow::Reset | EditorRow::Delete)
+        !matches!(
+            self,
+            EditorRow::AutoAccent
+                | EditorRow::ExpandCover
+                | EditorRow::SoundPack
+                | EditorRow::Reset
+                | EditorRow::Delete
+        )
     }
 
     pub(super) fn icon(self) -> Option<IconName> {
         match self {
+            EditorRow::Looks => Some(IconName::Sparkles),
+            EditorRow::SoundPack => Some(IconName::Volume2),
             EditorRow::Reset => Some(IconName::RotateCcw),
             EditorRow::Delete => Some(IconName::Trash),
             _ => None,
         }
     }
+}
+
+pub(in crate::view) fn cover_shape_label(shape: crate::theme::CoverShape) -> SharedString {
+    t(match shape {
+        crate::theme::CoverShape::Auto => "bigpicture.cover_shape.auto",
+        crate::theme::CoverShape::Portrait => "bigpicture.cover_shape.portrait",
+        crate::theme::CoverShape::Square => "bigpicture.cover_shape.square",
+        crate::theme::CoverShape::Landscape => "bigpicture.cover_shape.landscape",
+    })
 }
 
 /// Apply one of the curated backdrop kinds (`"art"`, `"gradient"`, `"solid"`).

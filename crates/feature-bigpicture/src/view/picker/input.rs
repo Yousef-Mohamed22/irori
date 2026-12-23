@@ -82,15 +82,35 @@ impl BigPictureView {
             _ => self.picker_options(&kind, Colors::base(cx), cx).len(),
         };
         let last = len.saturating_sub(1);
+        let visual_row = match kind {
+            PickerKind::EditorChoice { row } if super::visual::is_visual_editor_picker(&kind) => {
+                Some(row)
+            }
+            _ => None,
+        };
         match input {
-            GamepadInput::Up | GamepadInput::Down => {
+            GamepadInput::Up | GamepadInput::Down | GamepadInput::Left | GamepadInput::Right
+                if visual_row.is_some()
+                    || matches!(input, GamepadInput::Up | GamepadInput::Down) =>
+            {
+                let back = matches!(input, GamepadInput::Up | GamepadInput::Left);
+                let mut next_ix = None;
                 if let Some(p) = self.picker.as_mut() {
-                    p.ix = if input == GamepadInput::Up {
+                    let prev = p.ix;
+                    p.ix = if back {
                         p.ix.saturating_sub(1)
                     } else {
                         (p.ix + 1).min(last)
                     };
                     p.scroll.scroll_to_item(p.ix);
+                    if p.ix != prev {
+                        next_ix = Some(p.ix);
+                    }
+                }
+                if let (Some(row), Some(ix)) = (visual_row, next_ix)
+                    && row != crate::view::editor::EditorRow::Looks
+                {
+                    self.editor_apply_choice(row, ix, cx);
                 }
             }
             GamepadInput::Confirm | GamepadInput::Alt => {

@@ -5,7 +5,7 @@ use irori_core::controller_prefs::DEFAULT_GAME_PROFILE_ID;
 use irori_ui::i18n::t;
 
 use super::super::BigPictureView;
-use super::super::editor::{BACKDROP_KINDS, EditorRow, accent_options};
+use super::super::editor::{BACKDROP_KINDS, EditorRow, accent_options, cover_shape_label};
 use super::super::row_helpers::{label_only, slice_index};
 use super::super::sound::Outputs;
 use super::options::{enum_opts, indexed_opts, opt, opt_dot, opt_sub};
@@ -16,8 +16,9 @@ use crate::quick_access::{
     confirm_button_label, glyph_style_label, launch_splash_value_key, nav_sounds_label,
     startup_intro_value_key,
 };
+use crate::theme::looks::LookPreset;
 use crate::theme::store::ThemeRef;
-use crate::theme::{ShelfKind, gallery};
+use crate::theme::{CoverShape, ShelfKind, gallery};
 
 use super::*;
 
@@ -185,6 +186,16 @@ impl BigPictureView {
             return Vec::new();
         };
         match row {
+            EditorRow::Looks => LookPreset::ALL
+                .into_iter()
+                .map(|preset| {
+                    let selected = editor.layout == preset.layout
+                        && editor.draft.covers.shape == preset.cover_shape
+                        && editor.auto_accent == preset.auto_accent
+                        && editor.expand_focused_cover == preset.expand_focused_cover;
+                    opt_sub(preset.label(), Some(preset.description()), selected)
+                })
+                .collect(),
             EditorRow::Layout => HomeLayout::VISIBLE
                 .into_iter()
                 .map(|layout| {
@@ -196,6 +207,10 @@ impl BigPictureView {
                     };
                     opt_sub(layout.label(), Some(t(key)), layout == editor.layout)
                 })
+                .collect(),
+            EditorRow::CoverShape => CoverShape::ALL
+                .into_iter()
+                .map(|shape| opt(cover_shape_label(shape), shape == editor.draft.covers.shape))
                 .collect(),
             EditorRow::Theme => self
                 .look
@@ -230,21 +245,28 @@ impl BigPictureView {
                     opt_dot(label, dot, sub, choice == editor.source)
                 })
                 .collect(),
-            EditorRow::Accent => accent_options()
-                .into_iter()
-                .map(|rgb_opt| {
+            EditorRow::Accent => {
+                let mut opts = Vec::with_capacity(14);
+                opts.push(opt_dot(
+                    t("bigpicture.editor.accent_auto"),
+                    None,
+                    None,
+                    editor.auto_accent,
+                ));
+                for rgb_opt in accent_options() {
                     let label = rgb_opt.map_or_else(
                         || t("bigpicture.editor.color_default"),
                         |rgb| SharedString::from(rgb.hex()),
                     );
-                    opt_dot(
+                    opts.push(opt_dot(
                         label,
                         rgb_opt.map(|rgb| rgb.hsla()),
                         None,
-                        rgb_opt == editor.accent_override,
-                    )
-                })
-                .collect(),
+                        !editor.auto_accent && rgb_opt == editor.accent_override,
+                    ));
+                }
+                opts
+            }
             EditorRow::Backdrop => indexed_opts(
                 BACKDROP_KINDS.into_iter().map(|kind| {
                     t(match kind {
@@ -259,7 +281,11 @@ impl BigPictureView {
                 .into_iter()
                 .map(|kind| opt(kind.label(), editor.draft.shelves.contains(&kind)))
                 .collect(),
-            EditorRow::Reset | EditorRow::Delete => Vec::new(),
+            EditorRow::AutoAccent
+            | EditorRow::ExpandCover
+            | EditorRow::SoundPack
+            | EditorRow::Reset
+            | EditorRow::Delete => Vec::new(),
         }
     }
 

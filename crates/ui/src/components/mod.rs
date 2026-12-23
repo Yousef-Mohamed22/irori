@@ -4,6 +4,7 @@
 //! re-exported here to preserve existing `irori_ui::components::*` imports.
 
 mod backdrop;
+pub mod bp_layout_preview;
 mod brand;
 mod clip;
 pub mod color_wheel;
@@ -26,6 +27,9 @@ use irori_ui_kit::components::{capsule_tabs, drag, empty, page};
 pub use action_button::{CapsuleBtn, CapsuleBtnVariant};
 pub use backdrop::{
     ArtBackdrop, BackdropInk, library_backdrop, library_backdrop_url, strongest_legible_weight,
+};
+pub use bp_layout_preview::{
+    bp_accent_swatch, bp_cover_shape_card, bp_layout_card, bp_look_card, bp_theme_card,
 };
 pub use brand::{BrandMark, BrandWordmark, PROTONDB_SVG, clear_wordmark_cache, protondb_icon};
 pub use capsule_tabs::{CapsuleTab, CapsuleTabs};

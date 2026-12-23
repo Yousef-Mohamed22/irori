@@ -12,6 +12,7 @@
 
 pub(crate) mod cover_aspect;
 pub(crate) mod gallery;
+pub(crate) mod looks;
 pub(crate) mod store;
 
 use std::fmt;

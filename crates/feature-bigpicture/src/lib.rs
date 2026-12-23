@@ -12,6 +12,7 @@ mod grid;
 mod layout;
 mod model;
 pub mod nav_sound;
+mod nav_sound_pack;
 mod nav_sound_synth;
 mod osk;
 pub mod overlay;

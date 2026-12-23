@@ -33,7 +33,7 @@ impl SettingsForm {
         spec: &'static FieldSpec,
         kind: CustomKind,
         row: &mut RowState,
-        _window: &mut Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let path = spec.path;
@@ -342,6 +342,11 @@ impl SettingsForm {
             CustomKind::VirtualXboxPad => {
                 self.render_virtual_xbox_pad(path, row.disabled_reason.is_some(), cx)
             }
+            CustomKind::BigPictureLayout => self.render_bp_layout_cards(path, cx),
+            CustomKind::BigPictureCoverShape => self.render_bp_cover_shape_cards(path, cx),
+            CustomKind::BigPictureTheme => self.render_bp_theme_cards(path, cx),
+            CustomKind::BigPictureAccent => self.render_bp_accent_swatches(path, cx),
+            CustomKind::BigPictureSoundPack => self.render_bp_sound_pack(path, window, cx),
         }
     }
 

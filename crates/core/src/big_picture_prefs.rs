@@ -42,11 +42,23 @@ pub struct BigPicturePrefs {
     pub pause_game_on_sleep: bool,
     /// Optional Big Picture cover shape override (`"auto"`, `"portrait"`,
     /// `"square"`, `"landscape"`), saved directly without cloning theme files.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub cover_shape: Option<String>,
     /// Last 5 non-empty Big Picture search queries, most recent first.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub recent_searches: Vec<String>,
+    /// Derive Big Picture's accent color dynamically from the focused game's
+    /// artwork (`autoAccent`, contrast-clamped for dark and light themes).
+    #[serde(default)]
+    pub auto_accent: bool,
+    /// Expand the focused cover toward a 16:9 banner on Home's Shelves layout
+    /// when the game has wide cover or hero artwork (`expandFocusedCover`).
+    #[serde(default)]
+    pub expand_focused_cover: bool,
+    /// Optional local folder containing custom UI navigation WAV cues
+    /// (supports both Irori cue names and Steam Deck AudioLoader packs).
+    #[serde(default)]
+    pub custom_sound_pack: Option<String>,
 }
 
 impl Default for BigPicturePrefs {
@@ -65,6 +77,9 @@ impl Default for BigPicturePrefs {
             pause_game_on_sleep: false,
             cover_shape: None,
             recent_searches: Vec::new(),
+            auto_accent: false,
+            expand_focused_cover: false,
+            custom_sound_pack: None,
         }
     }
 }
@@ -295,9 +310,14 @@ mod tests {
         );
         assert!(!prefs.record_recent_search("Mario"));
 
-        let parsed: BigPicturePrefs =
-            serde_json::from_str(r#"{"coverShape":"auto","recentSearches":["elden"]}"#).unwrap();
+        let parsed: BigPicturePrefs = serde_json::from_str(
+            r#"{"coverShape":"auto","recentSearches":["elden"],"autoAccent":true,"expandFocusedCover":true,"customSoundPack":"/tmp/pack"}"#,
+        )
+        .unwrap();
         assert_eq!(parsed.cover_shape.as_deref(), Some("auto"));
         assert_eq!(parsed.recent_searches, vec!["elden"]);
+        assert!(parsed.auto_accent);
+        assert!(parsed.expand_focused_cover);
+        assert_eq!(parsed.custom_sound_pack.as_deref(), Some("/tmp/pack"));
     }
 }

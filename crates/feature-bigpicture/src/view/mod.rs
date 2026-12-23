@@ -1438,7 +1438,16 @@ impl Render for BigPictureView {
                 s.set_placeholder(t("bigpicture.search.placeholder"), window, cx);
             });
         }
-        let c = Colors::of(cx, self.look.theme());
+        let mut c = Colors::of(cx, self.look.theme());
+        if self.look.auto_accent()
+            && let Some(url) = self
+                .tab_game()
+                .and_then(|g| g.hero_art().or_else(|| g.cover_art()))
+                .map(str::to_owned)
+            && let Some(amb) = irori_ui::art::ambient(&url, cx)
+        {
+            c = c.with_auto_accent(irori_ui::style::art_tint(amb.rgb, cx));
+        }
         let metrics = self.metrics(window);
         let font = self.look.theme().font.family(&cx.theme().mono_font_family);
         let empty = models(cx).library.read(cx).snapshot.games.is_empty();

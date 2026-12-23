@@ -86,6 +86,22 @@ impl Colors {
         }
     }
 
+    /// Override primary/ring accents from a tinted artwork color,
+    /// contrast-clamped against `background` for both dark and light themes.
+    pub fn with_auto_accent(mut self, tint: Hsla) -> Self {
+        let toward = away_from(self.background);
+        let accent = legible_towards(tint, &[self.background], ICON_CONTRAST, toward);
+        self.primary = accent;
+        self.ring = accent;
+        self.primary_foreground = legible_towards(
+            away_from(self.primary),
+            &[self.primary],
+            TEXT_CONTRAST,
+            away_from(self.primary),
+        );
+        self
+    }
+
     /// The interface theme's colours under `theme`.
     pub fn of(cx: &App, theme: &Theme) -> Self {
         Self::base(cx).themed(&theme.palette, theme.covers.corners)
@@ -173,6 +189,12 @@ pub(crate) struct Look {
     pub shelves: Option<Vec<ShelfKind>>,
     /// Optional cover shape override saved in `BigPicturePrefs::cover_shape`.
     pub cover_shape: Option<CoverShape>,
+    /// Derive accent color from focused game's artwork (`BigPicturePrefs::auto_accent`).
+    pub auto_accent: bool,
+    /// Expand focused cover to wide aspect on Shelves (`BigPicturePrefs::expand_focused_cover`).
+    pub expand_focused_cover: bool,
+    /// Optional custom UI sound pack directory (`BigPicturePrefs::custom_sound_pack`).
+    pub custom_sound_pack: Option<String>,
     /// The active theme, resolved with overrides applied.
     pub theme: Theme,
     /// Genuine external `.irori-theme.json` themes read from disk.
@@ -216,6 +238,9 @@ impl Look {
             backdrop: None,
             shelves: None,
             cover_shape: None,
+            auto_accent: false,
+            expand_focused_cover: false,
+            custom_sound_pack: None,
             theme: Theme::default(),
             user: Vec::new(),
             loaded: false,
@@ -272,13 +297,42 @@ impl Look {
         a || b
     }
 
-    /// Take up changed `BigPicturePrefs` appearance overrides (cover shape).
+    /// Whether dynamic artwork accent is currently active.
+    pub fn auto_accent(&self) -> bool {
+        match &self.editor {
+            Some(editor) => editor.auto_accent,
+            None => self.auto_accent,
+        }
+    }
+
+    /// Whether `Expand focused cover` in Shelves is currently active.
+    pub fn expand_focused_cover(&self) -> bool {
+        match &self.editor {
+            Some(editor) => editor.expand_focused_cover,
+            None => self.expand_focused_cover,
+        }
+    }
+
+    /// Take up changed `BigPicturePrefs` appearance overrides.
     pub fn follow_big_picture_prefs(&mut self, bp: &BigPicturePrefs) -> bool {
         let shape = bp.cover_shape.as_deref().and_then(CoverShape::from_id);
-        if shape == self.cover_shape {
+        let sound_pack = bp
+            .custom_sound_pack
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned);
+        if shape == self.cover_shape
+            && bp.auto_accent == self.auto_accent
+            && bp.expand_focused_cover == self.expand_focused_cover
+            && sound_pack == self.custom_sound_pack
+        {
             return false;
         }
         self.cover_shape = shape;
+        self.auto_accent = bp.auto_accent;
+        self.expand_focused_cover = bp.expand_focused_cover;
+        self.custom_sound_pack = sound_pack;
         self.resolve();
         true
     }
@@ -394,6 +448,26 @@ mod tests {
             assert!(contrast(c.ring, c.background) >= ICON_CONTRAST - 0.01);
             assert!(contrast(c.primary_foreground, c.primary) >= TEXT_CONTRAST - 0.01);
             assert!(contrast(c.green, c.background) >= ICON_CONTRAST - 0.01);
+        }
+    }
+
+    #[test]
+    fn auto_accent_clamps_contrast_on_dark_and_light_surfaces() {
+        let light_base = dark().themed(
+            &Palette {
+                background: Some(Rgb([246, 244, 240])),
+                foreground: Some(Rgb([24, 24, 28])),
+                accent: None,
+                surface: Some(Rgb([255, 255, 255])),
+            },
+            Corners::Rounded,
+        );
+        for base in [dark(), light_base] {
+            for rgb in [[0, 0, 0], [255, 255, 255], [255, 240, 20], [35, 110, 240]] {
+                let c = base.with_auto_accent(Rgb(rgb).hsla());
+                assert!(contrast(c.ring, c.background) >= ICON_CONTRAST - 0.01);
+                assert!(contrast(c.primary_foreground, c.primary) >= TEXT_CONTRAST - 0.01);
+            }
         }
     }
 }

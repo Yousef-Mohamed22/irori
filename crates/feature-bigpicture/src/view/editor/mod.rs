@@ -24,8 +24,9 @@ use super::tab_rail::bp_modal_surface;
 use super::{BigPictureView, Colors, Overlay, Tab};
 use crate::gamepad::GamepadInput;
 use crate::layout::{HomeLayout, Metrics, list_scroll};
+use crate::theme::looks::LookPreset;
 use crate::theme::store::{self, ThemeRef};
-use crate::theme::{Rgb, ShelfKind, Theme, ThemeError, gallery};
+use crate::theme::{CoverShape, Rgb, ShelfKind, Theme, ThemeError, gallery};
 
 /// Width of the editor sheet, in rem.
 const SHEET_W: f32 = 30.0;
@@ -38,14 +39,19 @@ mod draft;
 
 pub(crate) use draft::EditorRow;
 use draft::toggle_shelf_in_list;
-pub(in crate::view) use draft::{BACKDROP_KINDS, accent_options, apply_appearance_overrides};
+pub(in crate::view) use draft::{
+    BACKDROP_KINDS, accent_options, apply_appearance_overrides, cover_shape_label,
+};
 
 #[derive(Clone, PartialEq)]
 pub(crate) struct EditorSnapshot {
     source: ThemeRef,
     base: Theme,
     layout: HomeLayout,
+    cover_shape: Option<CoverShape>,
     accent: Option<Rgb>,
+    auto_accent: bool,
+    expand_focused_cover: bool,
     backdrop: Option<String>,
     shelves: Option<Vec<ShelfKind>>,
 }
@@ -56,7 +62,11 @@ pub(super) struct Editor {
     pub(crate) draft: Theme,
     pub(crate) layout: HomeLayout,
     pub(crate) source: ThemeRef,
+    pub(crate) cover_shape_override: Option<CoverShape>,
     pub(crate) accent_override: Option<Rgb>,
+    pub(crate) auto_accent: bool,
+    pub(crate) expand_focused_cover: bool,
+    pub(crate) sound_pack: Option<String>,
     pub(crate) backdrop_override: Option<String>,
     pub(crate) shelves_override: Option<Vec<ShelfKind>>,
     pub(crate) ix: usize,
@@ -68,8 +78,6 @@ pub(super) struct Editor {
 const UNDO_STEPS: usize = 100;
 
 impl Editor {
-    /// Focused rows: 5 settings + Reset to defaults (+ Delete for external
-    /// user theme files).
     pub(crate) fn rows(&self) -> Vec<EditorRow> {
         let mut rows = vec![
             EditorRow::Layout,
@@ -77,6 +85,11 @@ impl Editor {
             EditorRow::Accent,
             EditorRow::Backdrop,
             EditorRow::HomeShelves,
+            EditorRow::CoverShape,
+            EditorRow::Looks,
+            EditorRow::AutoAccent,
+            EditorRow::ExpandCover,
+            EditorRow::SoundPack,
             EditorRow::Reset,
         ];
         if matches!(self.source, ThemeRef::User(_)) {
@@ -90,7 +103,10 @@ impl Editor {
             source: self.source.clone(),
             base: self.base.clone(),
             layout: self.layout,
+            cover_shape: self.cover_shape_override,
             accent: self.accent_override,
+            auto_accent: self.auto_accent,
+            expand_focused_cover: self.expand_focused_cover,
             backdrop: self.backdrop_override.clone(),
             shelves: self.shelves_override.clone(),
         }
@@ -100,19 +116,26 @@ impl Editor {
         self.source = snap.source;
         self.base = snap.base;
         self.layout = snap.layout;
+        self.cover_shape_override = snap.cover_shape;
         self.accent_override = snap.accent;
+        self.auto_accent = snap.auto_accent;
+        self.expand_focused_cover = snap.expand_focused_cover;
         self.backdrop_override = snap.backdrop;
         self.shelves_override = snap.shelves;
         self.rebuild_draft();
     }
 
     fn rebuild_draft(&mut self) {
-        self.draft = apply_appearance_overrides(
+        let mut draft = apply_appearance_overrides(
             self.base.clone(),
             self.accent_override,
             self.backdrop_override.as_deref(),
             self.shelves_override.as_deref(),
         );
+        if let Some(shape) = self.cover_shape_override {
+            draft.covers.shape = shape;
+        }
+        self.draft = draft;
     }
 
     fn record(&mut self, rebuild: bool, f: impl FnOnce(&mut Self)) -> bool {
@@ -144,7 +167,10 @@ impl Editor {
         let default_ref = ThemeRef::BuiltIn(gallery::DEFAULT_ID.into());
         if self.layout == HomeLayout::default()
             && self.source == default_ref
+            && self.cover_shape_override.is_none()
             && self.accent_override.is_none()
+            && !self.auto_accent
+            && !self.expand_focused_cover
             && self.backdrop_override.is_none()
             && self.shelves_override.is_none()
         {
@@ -154,7 +180,10 @@ impl Editor {
             s.layout = HomeLayout::default();
             s.source = default_ref;
             s.base = gallery::all()[0].theme.clone();
+            s.cover_shape_override = None;
             s.accent_override = None;
+            s.auto_accent = false;
+            s.expand_focused_cover = false;
             s.backdrop_override = None;
             s.shelves_override = None;
         })
@@ -182,17 +211,35 @@ impl Editor {
     fn value(&self, row: EditorRow) -> Option<SharedString> {
         let theme = &self.draft;
         Some(match row {
+            EditorRow::Looks => t("bigpicture.editor.looks_choose"),
             EditorRow::Layout => self.layout.label(),
+            EditorRow::CoverShape => cover_shape_label(theme.covers.shape),
             EditorRow::Theme => match &self.source {
                 ThemeRef::BuiltIn(id) if id == gallery::DEFAULT_ID => {
                     t("bigpicture.editor.scheme_follow_app")
                 }
                 _ => self.base.name.clone().into(),
             },
-            EditorRow::Accent => match self.accent_override {
-                Some(c) => SharedString::from(c.hex()),
-                None => t("bigpicture.editor.color_default"),
-            },
+            EditorRow::Accent => {
+                if self.auto_accent {
+                    t("bigpicture.editor.accent_auto")
+                } else {
+                    match self.accent_override {
+                        Some(c) => SharedString::from(c.hex()),
+                        None => t("bigpicture.editor.color_default"),
+                    }
+                }
+            }
+            EditorRow::AutoAccent => t(if self.auto_accent {
+                "bigpicture.toggle.on"
+            } else {
+                "bigpicture.toggle.off"
+            }),
+            EditorRow::ExpandCover => t(if self.expand_focused_cover {
+                "bigpicture.toggle.on"
+            } else {
+                "bigpicture.toggle.off"
+            }),
             EditorRow::Backdrop => theme.background.label(),
             EditorRow::HomeShelves => {
                 let count = ShelfKind::PRIMARY
@@ -208,6 +255,11 @@ impl Editor {
                     )
                 }
             }
+            EditorRow::SoundPack => self
+                .sound_pack
+                .as_deref()
+                .map(|p| irori_ui::ambient_media::display_name(std::path::Path::new(p)))
+                .unwrap_or_else(|| t("bigpicture.editor.color_default")),
             EditorRow::Reset | EditorRow::Delete => return None,
         })
     }
@@ -275,18 +327,25 @@ impl BigPictureView {
             .look
             .find(&self.look.active)
             .unwrap_or_else(|| gallery::all()[0].theme.clone());
-        let draft = apply_appearance_overrides(
+        let mut draft = apply_appearance_overrides(
             base.clone(),
             self.look.accent,
             self.look.backdrop.as_deref(),
             self.look.shelves.as_deref(),
         );
+        if let Some(shape) = self.look.cover_shape {
+            draft.covers.shape = shape;
+        }
         self.look.editor = Some(Editor {
             base,
             draft,
             layout: self.look.layout,
             source: self.look.active.clone(),
+            cover_shape_override: self.look.cover_shape,
             accent_override: self.look.accent,
+            auto_accent: self.look.auto_accent,
+            expand_focused_cover: self.look.expand_focused_cover,
+            sound_pack: self.look.custom_sound_pack.clone(),
             backdrop_override: self.look.backdrop.clone(),
             shelves_override: self.look.shelves.clone(),
             ix: 0,
@@ -350,11 +409,41 @@ impl BigPictureView {
         }
         if let Some(ed) = &mut self.look.editor {
             match row {
+                EditorRow::Looks => {
+                    if let Some(&preset) = LookPreset::ALL.get(ix) {
+                        let base = gallery::get(preset.theme_id)
+                            .map(|b| b.theme.clone())
+                            .unwrap_or_else(|| gallery::all()[0].theme.clone());
+                        let src = ThemeRef::BuiltIn(preset.theme_id.into());
+                        ed.record(true, |s| {
+                            s.layout = preset.layout;
+                            s.cover_shape_override = Some(preset.cover_shape);
+                            s.source = src;
+                            s.base = base;
+                            s.accent_override = None;
+                            s.auto_accent = preset.auto_accent;
+                            s.expand_focused_cover = preset.expand_focused_cover;
+                        });
+                        let nav = preset.nav_sounds;
+                        let b = irori_ui::backend(cx);
+                        irori_ui::state::run_infallible(cx, async move {
+                            b.settings.update_app(|a| a.big_picture.sounds = nav);
+                        })
+                        .detach();
+                    }
+                }
                 EditorRow::Layout => {
                     if let Some(&l) = HomeLayout::VISIBLE.get(ix)
                         && ed.layout != l
                     {
                         ed.record(false, |s| s.layout = l);
+                    }
+                }
+                EditorRow::CoverShape => {
+                    if let Some(&shape) = CoverShape::ALL.get(ix)
+                        && ed.cover_shape_override != Some(shape)
+                    {
+                        ed.record(true, |s| s.cover_shape_override = Some(shape));
                     }
                 }
                 EditorRow::Theme => {
@@ -363,10 +452,20 @@ impl BigPictureView {
                     }
                 }
                 EditorRow::Accent => {
-                    if let Some(&a) = accent_options().get(ix)
-                        && ed.accent_override != a
+                    if ix == 0 {
+                        if !ed.auto_accent || ed.accent_override.is_some() {
+                            ed.record(true, |s| {
+                                s.auto_accent = true;
+                                s.accent_override = None;
+                            });
+                        }
+                    } else if let Some(&a) = accent_options().get(ix - 1)
+                        && (ed.auto_accent || ed.accent_override != a)
                     {
-                        ed.record(true, |s| s.accent_override = a);
+                        ed.record(true, |s| {
+                            s.auto_accent = false;
+                            s.accent_override = a;
+                        });
                     }
                 }
                 EditorRow::Backdrop => {
@@ -389,7 +488,11 @@ impl BigPictureView {
                         });
                     }
                 }
-                EditorRow::Reset | EditorRow::Delete => {}
+                EditorRow::AutoAccent
+                | EditorRow::ExpandCover
+                | EditorRow::SoundPack
+                | EditorRow::Reset
+                | EditorRow::Delete => {}
             }
         }
         self.emit_cue(crate::nav_sound::Cue::Toggle, cx);
@@ -400,6 +503,34 @@ impl BigPictureView {
     fn activate_editor_row(&mut self, row: EditorRow, cx: &mut Context<Self>) {
         match row {
             r if r.is_picker() => self.open_picker(PickerKind::EditorChoice { row: r }, cx),
+            EditorRow::AutoAccent => {
+                if let Some(editor) = &mut self.look.editor {
+                    editor.record(true, |s| s.auto_accent = !s.auto_accent);
+                    self.emit_cue(crate::nav_sound::Cue::Toggle, cx);
+                }
+            }
+            EditorRow::ExpandCover => {
+                if let Some(editor) = &mut self.look.editor {
+                    editor.record(false, |s| s.expand_focused_cover = !s.expand_focused_cover);
+                    self.emit_cue(crate::nav_sound::Cue::Toggle, cx);
+                }
+            }
+            EditorRow::SoundPack => {
+                let start = self
+                    .look
+                    .editor
+                    .as_ref()
+                    .and_then(|e| e.sound_pack.as_deref())
+                    .map(std::path::PathBuf::from)
+                    .filter(|p| p.is_dir())
+                    .unwrap_or_default();
+                self.open_file_picker(
+                    t("bigpicture.editor.sound_pack"),
+                    start,
+                    super::file_picker::FilePickerTarget::SoundPack,
+                    cx,
+                );
+            }
             EditorRow::Reset => {
                 if let Some(editor) = &mut self.look.editor
                     && editor.reset_to_defaults()
@@ -425,14 +556,18 @@ impl BigPictureView {
         cx.notify();
     }
 
-    /// Close the Appearance editor and save all settings directly to `UiPrefs`.
+    /// Close the Appearance editor and save all settings directly to `UiPrefs`
+    /// and `BigPicturePrefs`.
     pub(super) fn close_editor(&mut self, cx: &mut Context<Self>) {
         let Some(editor) = self.look.editor.take() else {
             return;
         };
         self.look.active = editor.source.clone();
         self.look.layout = editor.layout;
+        self.look.cover_shape = editor.cover_shape_override;
         self.look.accent = editor.accent_override;
+        self.look.auto_accent = editor.auto_accent;
+        self.look.expand_focused_cover = editor.expand_focused_cover;
         self.look.backdrop = editor.backdrop_override.clone();
         self.look.shelves = editor.shelves_override.clone();
         self.look.resolve();
@@ -444,13 +579,23 @@ impl BigPictureView {
         let shelves = editor
             .shelves_override
             .map(|list| list.into_iter().map(|k| k.id().to_owned()).collect());
-        update_ui_prefs(cx, move |ui| {
-            ui.big_picture_layout = layout;
-            ui.big_picture_theme = theme_setting;
-            ui.big_picture_accent = accent;
-            ui.big_picture_backdrop = backdrop;
-            ui.big_picture_shelves = shelves;
-        });
+        let cover_shape = editor.cover_shape_override.map(|s| s.id().to_owned());
+        let auto_accent = editor.auto_accent;
+        let expand_cover = editor.expand_focused_cover;
+        let b = irori_ui::backend(cx);
+        irori_ui::state::run_infallible(cx, async move {
+            b.settings.update_app(|app| {
+                app.ui.big_picture_layout = layout;
+                app.ui.big_picture_theme = theme_setting;
+                app.ui.big_picture_accent = accent;
+                app.ui.big_picture_backdrop = backdrop;
+                app.ui.big_picture_shelves = shelves;
+                app.big_picture.cover_shape = cover_shape;
+                app.big_picture.auto_accent = auto_accent;
+                app.big_picture.expand_focused_cover = expand_cover;
+            });
+        })
+        .detach();
         self.refresh(cx);
         cx.notify();
     }
