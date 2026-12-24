@@ -1,20 +1,16 @@
 //! Type-erased FOMOD installer dialog hook decoupling `irori-ui` from
 //! `irori-services-mods` and `irori-feature-mods`.
 
-use std::any::Any;
-use std::rc::Rc;
-use std::sync::Arc;
+use std::{any::Any, rc::Rc, sync::Arc};
 
 use gpui_kit::{App, SharedString, Window};
 
 use super::Hooks;
 
-/// Formatter returning the localized step badge (e.g. `"Step 1 of 3"`).
 pub type FomodStepLabelFn = Rc<dyn Fn(usize, usize) -> SharedString>;
-/// Callback invoked after FOMOD installation finishes and the dialog closes.
 pub type FomodDoneFn = Rc<dyn Fn(String, &mut Window, &mut App)>;
-/// Callback invoked when FOMOD installation fails.
 pub type FomodErrFn = Rc<dyn Fn(anyhow::Error, &mut Window, &mut App)>;
+pub type FomodClosedFn = Rc<dyn Fn(&mut Window, &mut App)>;
 
 /// Caller-supplied localized labels for the FOMOD wizard so each feature crate
 /// retains its own translation catalog without cross-crate key churn.
@@ -39,6 +35,7 @@ pub struct FomodLabels {
 pub struct FomodCallbacks {
     pub on_installed: FomodDoneFn,
     pub on_error: FomodErrFn,
+    pub on_closed: Option<FomodClosedFn>,
 }
 
 /// Shell-installed opener accepting a boxed `irori_services_mods::FomodPrompt`.
