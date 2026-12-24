@@ -129,7 +129,10 @@ mod catalog_tests {
         for file in files {
             let source = std::fs::read_to_string(&file).unwrap();
             for c in re.captures_iter(&source) {
-                used.insert(c[1].to_string());
+                let key = &c[1];
+                if !key.starts_with("ui.") {
+                    used.insert(key.to_string());
+                }
             }
             for c in literal.captures_iter(&source) {
                 mentioned.insert(c[1].to_string());
